@@ -40,7 +40,8 @@ function integrateVehicle(car, input, dt){
 
   const grip=handbrake?.42:1;
   const longitudinalUse=clamp(Math.abs(drive)/(mass*gravity*tireGrip),0,.96);
-  const lateralLimit=gravity*tireGrip*Math.sqrt(1-longitudinalUse*longitudinalUse)*grip;\n  const lateralAcceleration=clamp(p.speed*p.yawRate-p.lateralSpeed*(handbrake?1.9:8.6),-lateralLimit,lateralLimit);
+  const lateralLimit=gravity*tireGrip*Math.sqrt(1-longitudinalUse*longitudinalUse)*grip;
+  const lateralAcceleration=clamp(p.speed*p.yawRate-p.lateralSpeed*(handbrake?1.9:8.6),-lateralLimit,lateralLimit);
   p.lateralSpeed+=lateralAcceleration*dt;
   p.longitudinalAccel=(p.speed-previousSpeed)/dt;
   p.lateralAccel=lateralAcceleration;
