@@ -1,29 +1,41 @@
-# CITY LIFE — Open World
+# CITY LIFE — جهان‌باز شهری
 
-A browser-based 3D city exploration prototype built with Three.js and Vite.
+یک بازی سه‌بعدی شهری برای مرورگر، ساخته‌شده با **Three.js** و **Vite**. برای بازی‌کردن در نسخهٔ منتشرشده نیازی به نصب برنامه نیست.
 
-## Run locally
-1. Install Node.js 20.19+ or 22.12+.
-2. Run `npm install`.
-3. Run `npm run dev` and open the local URL.
+## اجرای محلی برای توسعه
 
-## Controls
-- **WASD** — walk / drive
-- **Shift** — run
-- **E** — enter or exit a nearby parked car
-- **Mouse drag** — orbit the camera
-- **Escape** — pause / resume
+1. Node.js نسخهٔ 20.19+ یا 22.12+ نصب کن.
+2. دستور `npm install` را اجرا کن.
+3. دستور `npm run dev` را اجرا کن و نشانی محلی نمایش‌داده‌شده را در مرورگر باز کن.
 
-Touch controls are available on phones and tablets.
+برای ساخت خروجی انتشار: `npm run build`
 
-## GitHub Pages
-In repository **Settings → Pages**, choose **GitHub Actions** as the deployment source. The included workflow builds and deploys the site from `main`.
+## کنترل‌ها
 
-## Features
-- Procedurally generated downtown streets, buildings, sidewalks and parks.
-- Third-person character movement and follow camera.
-- Drivable cars with enter/exit interaction.
-- Responsive HUD and touch controls.
-- Original procedural geometry; no third-party game assets bundled.
+- **W / A / S / D** — حرکت و رانندگی
+- **Shift** — دویدن
+- **E** — سوارشدن یا پیاده‌شدن از خودروی نزدیک
+- **کشیدن ماوس روی صحنه** — چرخاندن دوربین
+- **Escape** — توقف / ادامه
+- **موبایل و تبلت** — دکمه‌های لمسی روی صفحه
 
-This is an expandable game prototype, not a finished AAA-scale production.
+## امکانات فعلی
+
+- شهر رویه‌ای با خیابان‌ها، ساختمان‌ها، پیاده‌روها و پارک‌ها
+- شخصیت سوم‌شخص و دوربین تعقیب‌کننده
+- خودروهای قابل سوارشدن و رانندگی
+- چرخهٔ تغییر نور روز
+- رابط کاربری واکنش‌گرا و کنترل لمسی
+
+## انتشار آنلاین
+
+فایل GitHub Actions در `.github/workflows/deploy.yml` پروژه را از شاخهٔ `main` می‌سازد و در GitHub Pages منتشر می‌کند. در مخزن، از مسیر **Settings → Pages**، گزینهٔ **GitHub Actions** را به‌عنوان منبع انتشار انتخاب کن.
+
+پس از فعال‌شدن Pages و موفقیت workflow، نشانی بازی:
+`https://webgereft.github.io/city-life-open-world/`
+
+## نقشهٔ راه
+
+این نسخه پایهٔ قابل‌بازی پروژه است، نه محصول نهایی AAA. مراحل بعدی شامل ترافیک و عابران هوشمندتر، برخورد و فیزیک دقیق‌تر خودروها، مأموریت‌های داستانی، ذخیرهٔ پیشرفت، صداگذاری و مدل‌های هنری اختصاصی است.
+
+تمام هندسه‌های فعلی شهر به‌صورت procedural و اختصاصی در کد ساخته می‌شوند؛ دارایی‌های تجاری یا کپی‌شده از بازی‌های دیگر استفاده نشده‌اند.
