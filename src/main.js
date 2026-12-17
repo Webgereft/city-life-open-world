@@ -15,11 +15,12 @@ renderer.setPixelRatio(renderPixelRatio());renderer.setSize(innerWidth,innerHeig
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 root.prepend(renderer.domElement);
-const hemi=new THREE.HemisphereLight(0xdcefff,0x65745c,1.8);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe4c1,2.5);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-68;sun.shadow.camera.right=68;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
+const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
+const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-68;sun.shadow.camera.right=68;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
-const windowMaterial=new THREE.MeshStandardMaterial({color:0x789eaa,roughness:.28,metalness:.18,emissive:0xffc979,emissiveIntensity:.08});
+const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.24,metalness:.12,clearcoat:.8,clearcoatRoughness:.16,emissive:0xffc979,emissiveIntensity:.06});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 
@@ -45,10 +46,12 @@ function makeSurfaceMap(base, seed, amount=13){
 }
 const asphaltMap=makeSurfaceMap('#45494d',128,9);
 const concreteMap=makeSurfaceMap('#bab9ae',256,11);
-// Repeat the surface maps instead of stretching one tiny texture across 720-unit road meshes.
-asphaltMap.repeat.set(90,90);concreteMap.repeat.set(90,90);
-M.road.map=asphaltMap;M.road.color.set(0xffffff);M.road.roughness=.94;M.road.needsUpdate=true;
-M.walk.map=concreteMap;M.walk.color.set(0xffffff);M.walk.roughness=.9;M.walk.needsUpdate=true;
+const asphaltBump=makeSurfaceMap('#808080',640,13);
+const concreteBump=makeSurfaceMap('#808080',768,10);
+// Repeating albedo and micro-relief maps prevent stretched surfaces and add subtle physical texture.
+for(const tex of [asphaltMap,concreteMap,asphaltBump,concreteBump])tex.repeat.set(90,90);
+M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.bumpScale=.026;M.road.color.set(0xffffff);M.road.roughness=.96;M.road.needsUpdate=true;
+M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.bumpScale=.018;M.walk.color.set(0xffffff);M.walk.roughness=.93;M.walk.needsUpdate=true;
 M.grass.roughness=.98;
 
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -68,7 +71,8 @@ function tree(x,z){worldCollision.addCircle(x,z,.48);if(treeIndex>=treeCapacity)
 // Stable, seamless grass ground tiles: flat color, no shadows or texture noise.
 // Seamless matte asphalt base under the complete streamed city; parks remain green islands.
 const groundMap=asphaltMap.clone();groundMap.repeat.set(90,90);groundMap.needsUpdate=true;
-const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundMap,roughness:.96,metalness:0});
+const groundBump=asphaltBump.clone();groundBump.repeat.set(90,90);groundBump.needsUpdate=true;
+const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundMap,bumpMap:groundBump,bumpScale:.018,roughness:.98,metalness:0});
 const groundGeometry=new THREE.PlaneGeometry(720,720);
 const groundTiles=[];
 for(let i=0;i<121;i++){
@@ -156,8 +160,10 @@ const garagePad=new THREE.Mesh(new THREE.TorusGeometry(5.2,.12,8,48),new THREE.M
 const garageLights=new THREE.PointLight(0xd6ffb2,18,28);garageLights.position.set(-18,5,18);scene.add(garageLights);
 
 let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>material(c));
-const glass=material(0x9ac4d0,.35,.15);
+const facadeMap=makeSurfaceMap('#e5e3dd',912,6);facadeMap.repeat.set(2,2);
+const facadeBump=makeSurfaceMap('#808080',913,8);facadeBump.repeat.set(2,2);
+const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>{const m=material(c,.9,.025);m.map=facadeMap;m.bumpMap=facadeBump;m.bumpScale=.028;m.needsUpdate=true;return m;});
+const glass=new THREE.MeshPhysicalMaterial({color:0x9ac4d0,roughness:.24,metalness:.12,clearcoat:.65,clearcoatRoughness:.18});
 const windowTransforms=[];
 const facadeDetailTransforms=[];
 for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
