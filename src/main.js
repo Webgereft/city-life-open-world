@@ -113,11 +113,23 @@ let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>material(c));
 const glass=material(0x9ac4d0,.35,.15);
 const windowTransforms=[];
+const facadeDetailTransforms=[];
 for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
  if(gx===-1&&gz===0)continue;const cx=gx*36+18,cz=gz*36+18;
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*17,cz+(rnd()-.5)*17);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
+ // Reusable architectural trim transforms: corner pilasters, roof cornice and floor bands.
+ for(const sx of [-1,1])for(const sz of [-1,1])facadeDetailTransforms.push({x:x+sx*(w/2-.09),y:h/2,z:z+sz*(d/2-.09),sx:.16,sy:h,sz:.16});
+ const rim=.18;
+ facadeDetailTransforms.push({x,y:h-.02,z:z-d/2+rim/2,sx:w+.22,sy:rim,sz:rim});
+ facadeDetailTransforms.push({x,y:h-.02,z:z+d/2-rim/2,sx:w+.22,sy:rim,sz:rim});
+ facadeDetailTransforms.push({x:x-w/2+rim/2,y:h-.02,z,sx:rim,sy:rim,sz:d+.22});
+ facadeDetailTransforms.push({x:x+w/2-rim/2,y:h-.02,z,sx:rim,sy:rim,sz:d+.22});
+ for(let band=3.2;band<h-2;band+=6.4){
+  facadeDetailTransforms.push({x,y:band,z:z-d/2-.025,sx:w+.08,sy:.075,sz:.075});
+  facadeDetailTransforms.push({x,y:band,z:z+d/2+.025,sx:w+.08,sy:.075,sz:.075});
+ }
  if(h>24)block(x,h+.4,z,w*.25,.8,d*.3,M.dark,false);
  const floors=Math.floor((h-2.2)/3.2);
  for(let floor=0;floor<floors;floor++){
@@ -132,6 +144,21 @@ for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
   }
  }
  }}
+// Batched facade detailing keeps draw calls low while adding depth to city architecture.
+const facadeTrimMaterial=new THREE.MeshStandardMaterial({color:0xc2c0b5,roughness:.72,metalness:.08});
+const facadeDetailGeometry=new THREE.BoxGeometry(1,1,1);
+const facadeDetails=new THREE.InstancedMesh(facadeDetailGeometry,facadeTrimMaterial,facadeDetailTransforms.length);
+facadeDetailTransforms.forEach((v,i)=>{
+ windowDummy.position.set(v.x,v.y,v.z);
+ windowDummy.scale.set(v.sx,v.sy,v.sz);
+ windowDummy.rotation.set(0,0,0);
+ windowDummy.updateMatrix();
+ facadeDetails.setMatrixAt(i,windowDummy.matrix);
+});
+facadeDetails.instanceMatrix.needsUpdate=true;
+facadeDetails.castShadow=false;
+facadeDetails.receiveShadow=true;
+scene.add(facadeDetails);
 const windowGeometry=new THREE.BoxGeometry(.82,1.08,.065);
 const buildingWindows=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowTransforms.length);
 const windowDummy=new THREE.Object3D();
