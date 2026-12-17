@@ -38,7 +38,7 @@ const glass=material(0x9ac4d0,.35,.15);
 for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
  if(gx===-1&&gz===0)continue;const cx=gx*36+18,cz=gz*36+18;
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.grass,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*17,cz+(rnd()-.5)*17);continue}
- for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*19,z=cz+(rnd()-.5)*19,w=4+rnd()*5,d=4+rnd()*5,h=8+rnd()*24;
+ for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
  if(h>24)block(x,h+.4,z,w*.25,.8,d*.3,M.dark,false);
  for(let f=1;f<Math.min(5,h/3.5);f++)for(const side of [-1,1])block(x+side*(w/2+.012),f*3.2,z,w*.7,.8,.035,glass,false);
