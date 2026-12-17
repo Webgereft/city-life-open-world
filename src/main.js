@@ -1,0 +1,74 @@
+import * as THREE from 'three';
+import './style.css';
+
+const root=document.querySelector('#app'), scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,85,230);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+root.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcefff,0x65745c,2));
+const sun=new THREE.DirectionalLight(0xffe4c1,2.4);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={road:material(0x343b40),walk:material(0xbab9ae),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
+const cube=new THREE.BoxGeometry(1,1,1);
+function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+function tree(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
+block(0,-.16,0,340,.2,340,M.grass,false);
+const roads=[-72,-36,0,36,72];
+for(const x of roads){block(x,-.04,0,12,.12,320,M.road,false);for(const s of [-1,1])block(x+s*7,-.005,0,2,.16,320,M.walk,false);for(let z=-155;z<160;z+=13)block(x,.035,z,.15,.02,5,M.mark,false)}
+for(const z of roads){block(0,-.04,z,320,.12,12,M.road,false);for(const s of [-1,1])block(0,-.005,z+s*7,320,.16,2,M.walk,false);for(let x=-155;x<160;x+=13)block(x,.035,z,5,.02,.15,M.mark,false)}
+let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>material(c));
+const glass=material(0x9ac4d0,.35,.15);
+for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
+ if(gx===0&&gz===0)continue;const cx=gx*36,cz=gz*36;
+ if((gx===-1&&gz===1)||(gx===1&&gz===-1)){block(cx,-.02,cz,20,.15,20,M.grass,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*17,cz+(rnd()-.5)*17);continue}
+ for(let i=0;i<7;i++){const x=cx+(rnd()-.5)*19,z=cz+(rnd()-.5)*19,w=4+rnd()*5,d=4+rnd()*5,h=9+rnd()*28;
+ block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);
+ if(h>24)block(x,h+.4,z,w*.25,.8,d*.3,M.dark,false);
+ for(let f=1;f<h/3.5;f++)for(const side of [-1,1])block(x+side*(w/2+.012),f*3.2,z,w*.7,.8,.035,glass,false);
+ }}
+for(const x of roads)for(let z=-145;z<150;z+=25)for(const s of [-1,1])tree(x+s*9.1,z);
+for(const z of roads)for(let x=-145;x<150;x+=25)for(const s of [-1,1])tree(x,z+s*9.1);
+
+// Stylized pedestrian avatar.
+const player=new THREE.Group();scene.add(player);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.37,.65,4,8),material(0xd6a35e));torso.position.y=1.2;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.26,14,12),material(0xd7ad8c));head.position.y=1.94;player.add(head);
+const legs=[];for(const x of [-.18,.18]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.52,3,7),material(0x344c60));l.position.set(x,.43,0);player.add(l);legs.push(l)}
+player.position.set(2,0,4);
+
+// Parked cars are original low-poly procedural models.
+const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48];
+function makeCar(x,z,angle,color){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=material(color,.38,.2);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.position.y=.67;body.castShadow=true;g.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.72,2.05),M.glass);cabin.position.set(0,1.28,-.18);g.add(cabin);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.64,.12,1.8),paint);roof.position.set(0,1.66,-.18);g.add(roof);
+const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x202326));w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);g.add(w);wheels.push(w)}
+cars.push({group:g,wheels,speed:0})}
+[[-64,-12,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
+
+const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;
+function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
+function enterExit(){if(paused)return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
+let best=null,d=4.5;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;driving=true;player.visible=false;$('#speed').classList.remove('hidden');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
+function pause(force){paused=force??!paused;$('#pause').classList.toggle('hidden',!paused);if(paused)keys.clear()}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'){pause();return}if(k==='e'&&!e.repeat){enterExit();return}if(k==='h'&&!e.repeat){$('#help').classList.toggle('hidden');return}keys.add(k)});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+$('#resume').onclick=()=>pause(false);$('#help-button').onclick=()=>$('#help').classList.remove('hidden');$('#close-help').onclick=()=>$('#help').classList.add('hidden');$('#touch-enter').onclick=enterExit;
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys.add(k)},up=e=>{e.preventDefault();keys.delete(k)};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
+if(matchMedia('(pointer:coarse)').matches)$('#touch').classList.remove('hidden');
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.05,.65);lastX=e.clientX;lastY=e.clientY});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+const clock=new THREE.Clock();
+function update(dt){if(paused)return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
+if(driving&&car){const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),steer=(keys.has('a')?1:0)-(keys.has('d')?1:0);car.speed=THREE.MathUtils.damp(car.speed,f*(keys.has('shift')?22:14),f?2.2:3.4,dt);car.group.rotation.y+=steer*dt*Math.min(1,Math.abs(car.speed)/4)*1.2*Math.sign(car.speed||1);car.group.position.x+=-Math.sin(car.group.rotation.y)*car.speed*dt;car.group.position.z+=-Math.cos(car.group.rotation.y)*car.speed*dt;car.group.position.x=THREE.MathUtils.clamp(car.group.position.x,-154,154);car.group.position.z=THREE.MathUtils.clamp(car.group.position.z,-154,154);car.wheels.forEach(w=>w.rotation.x+=car.speed*dt*1.7);$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.1);player.position.copy(car.group.position)}
+else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*.45;legs[0].rotation.x=swing;legs[1].rotation.x=-swing}else legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));player.position.x=THREE.MathUtils.clamp(player.position.x,-154,154);player.position.z=THREE.MathUtils.clamp(player.position.z,-154,154);const near=cars.some(c=>player.position.distanceTo(c.group.position)<4.5);say(near?'Car nearby':'Explore the city',near?'Press E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
+const target=driving&&car?car.group.position:player.position,dist=driving?10.5:7.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
+function animate(){requestAnimationFrame(animate);update(Math.min(clock.getDelta(),.05));renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+camera.position.set(8,6,12);camera.lookAt(0,1,0);setTimeout(()=>{$('#loading').remove();$('#hud').classList.remove('hidden')},650);animate();
