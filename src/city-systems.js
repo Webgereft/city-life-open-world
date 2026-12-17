@@ -87,7 +87,7 @@ export function createCitySystems({scene,player,material}) {
       let seed=(((gx+19)*374761393)^((gz+23)*668265263))>>>0;
       const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
       for(let i=0;i<4;i++){
-        const x=bx+(rand()-.5)*19,z=bz+(rand()-.5)*19,bw=4+rand()*5,bd=4+rand()*5;
+        const x=bx+(rand()-.5)*12,z=bz+(rand()-.5)*12,bw=4+rand()*4,bd=4+rand()*4;
         const colors=['#829397','#a4a69a','#667f88','#b4a58e','#738b82','#92978f'];
         ctx.fillStyle='#0a1719';ctx.fillRect(x-bw/2+1,z-bd/2+1,bw,bd);
         ctx.fillStyle=colors[Math.floor(rand()*colors.length)];ctx.fillRect(x-bw/2,z-bd/2,bw,bd);
