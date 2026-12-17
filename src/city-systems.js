@@ -30,7 +30,7 @@ export function createCitySystems({scene,player,material}) {
   }
   const objectives=[
     {name:'Visit the central plaza',x:0,z:0,detail:'Head to the heart of Downtown.'},
-    {name:'Explore the green park',x:-36,z:36,detail:'Find a quiet green corner of the city.'},
+    {name:'Explore the green park',x:-18,z:54,detail:'Find a quiet green corner of the city.'},
     {name:'Reach the waterfront lookout',x:72,z:-72,detail:'Take a scenic drive across town.'}
   ];
   const markerMaterial=new THREE.MeshStandardMaterial({color:0xd6ff55,emissive:0x526b16,roughness:.35});
@@ -75,8 +75,8 @@ export function createCitySystems({scene,player,material}) {
     for(let n=-5;n<=5;n++){const p=n*36;ctx.beginPath();ctx.moveTo(p,-205);ctx.lineTo(p,205);ctx.stroke();ctx.beginPath();ctx.moveTo(-205,p);ctx.lineTo(205,p);ctx.stroke();}
     ctx.setLineDash([]);
     const parks=[[-1,1],[1,-1],[3,-2],[-3,2],[-4,-3],[4,3]];
-    for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
-      const bx=gx*36,bz=gz*36;if(gx===0&&gz===0)continue;
+    for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
+      const bx=gx*36+18,bz=gz*36+18;if(gx===-1&&gz===0)continue;
       if(parks.some(([px,pz])=>px===gx&&pz===gz)){
         ctx.fillStyle='#527b55';ctx.fillRect(bx-10,bz-10,20,20);
         ctx.strokeStyle='#91b477';ctx.lineWidth=.8;ctx.strokeRect(bx-9.5,bz-9.5,19,19);
