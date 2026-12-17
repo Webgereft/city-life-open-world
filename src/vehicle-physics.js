@@ -20,7 +20,8 @@ function integrateVehicle(car, input, dt){
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
 
   // Steering response fades with speed to avoid unrealistic high-speed lock.
-  const speedAbs=Math.abs(p.speed);\n  const previousSpeed=p.speed;
+  const speedAbs=Math.abs(p.speed);
+  const previousSpeed=p.speed;
   const steerLimit=maxSteer/(1+speedAbs*.035);
   const targetSteer=steer*steerLimit;
   p.steerAngle=THREE.MathUtils.damp(p.steerAngle,targetSteer,7,dt);
@@ -58,7 +59,18 @@ function integrateVehicle(car, input, dt){
   g.position.x=clamp(g.position.x,-154,154);
   g.position.z=clamp(g.position.z,-154,154);
   car.speed=p.speed;
-  if(car.wheels)car.wheels.forEach((w,i)=>{w.rotation.x+=p.speed*dt*1.7;if(i<2)w.rotation.y= p.steerAngle*.55;});
+  if(car.bodyVisual){
+    const pitch=clamp(p.longitudinalAccel/9.81*.055,-.075,.075);
+    const roll=clamp(-p.lateralAccel/9.81*.065,-.085,.085);
+    car.bodyVisual.rotation.x=THREE.MathUtils.damp(car.bodyVisual.rotation.x,pitch,7,dt);
+    car.bodyVisual.rotation.z=THREE.MathUtils.damp(car.bodyVisual.rotation.z,roll,8,dt);
+  }
+  if(car.wheels)car.wheels.forEach((w,i)=>{
+    w.rotation.x+=p.speed*dt*1.7;
+    if(i<2)w.rotation.y=p.steerAngle*.55;
+    const s=w.userData.suspension;
+    if(s){const target=clamp(-p.longitudinalAccel*(s.front?-1:1)*.0028+p.lateralAccel*s.side*.0025,-.105,.105);const spring=(target-s.offset)*115-s.velocity*15;s.velocity+=spring*dt;s.offset+=s.velocity*dt;w.position.y=s.baseY+s.offset;}
+  });
 }
 
 export function stepVehicle(car,input,dt){
