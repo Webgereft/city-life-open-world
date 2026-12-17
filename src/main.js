@@ -181,6 +181,7 @@ for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
 // Batched facade detailing keeps draw calls low while adding depth to city architecture.
 const facadeTrimMaterial=new THREE.MeshStandardMaterial({color:0xc2c0b5,roughness:.72,metalness:.08});
 const facadeDetailGeometry=new THREE.BoxGeometry(1,1,1);
+const windowDummy=new THREE.Object3D();
 const facadeDetails=new THREE.InstancedMesh(facadeDetailGeometry,facadeTrimMaterial,facadeDetailTransforms.length);
 facadeDetailTransforms.forEach((v,i)=>{
  windowDummy.position.set(v.x,v.y,v.z);
@@ -195,7 +196,6 @@ facadeDetails.receiveShadow=true;
 scene.add(facadeDetails);
 const windowGeometry=new THREE.BoxGeometry(.82,1.08,.065);
 const buildingWindows=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowTransforms.length);
-const windowDummy=new THREE.Object3D();
 windowTransforms.forEach((v,i)=>{windowDummy.position.set(v.x,v.y,v.z);windowDummy.rotation.set(0,v.rotation,0);windowDummy.updateMatrix();buildingWindows.setMatrixAt(i,windowDummy.matrix);});
 buildingWindows.instanceMatrix.needsUpdate=true;buildingWindows.castShadow=false;buildingWindows.receiveShadow=false;scene.add(buildingWindows);
 for(const x of roads)for(let z=-195;z<200;z+=25)for(const s of [-1,1])tree(x+s*9.1,z);
