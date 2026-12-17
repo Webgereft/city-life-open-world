@@ -52,7 +52,17 @@ M.grass.roughness=.98;
 const cube=new THREE.BoxGeometry(1,1,1);
 const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=shadow;scene.add(o);return o}
-function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
+// Batch the hundreds of roadside trees into two instanced meshes to avoid thousands of startup draw calls.
+const treeTrunkGeometry=new THREE.CylinderGeometry(.12,.18,2.1,8);
+const treeCrownGeometry=new THREE.IcosahedronGeometry(1.1,1);
+const treeCapacity=800;
+const treeTrunks=new THREE.InstancedMesh(treeTrunkGeometry,M.trunk,treeCapacity);
+const treeCrowns=new THREE.InstancedMesh(treeCrownGeometry,M.leaf,treeCapacity);
+treeTrunks.castShadow=!mobileGraphics;treeCrowns.castShadow=!mobileGraphics;
+treeTrunks.receiveShadow=false;treeCrowns.receiveShadow=false;
+scene.add(treeTrunks,treeCrowns);
+const treeDummy=new THREE.Object3D();let treeIndex=0;
+function tree(x,z){worldCollision.addCircle(x,z,.48);if(treeIndex>=treeCapacity)return;treeDummy.position.set(x,1,z);treeDummy.rotation.set(0,0,0);treeDummy.scale.set(1,1,1);treeDummy.updateMatrix();treeTrunks.setMatrixAt(treeIndex,treeDummy.matrix);treeDummy.position.set(x,2.55,z);treeDummy.updateMatrix();treeCrowns.setMatrixAt(treeIndex,treeDummy.matrix);treeIndex++;treeTrunks.count=treeIndex;treeCrowns.count=treeIndex;treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true}
 // Stable, seamless grass ground tiles: flat color, no shadows or texture noise.
 // Seamless matte asphalt base under the complete streamed city; parks remain green islands.
 const groundMap=asphaltMap.clone();groundMap.repeat.set(90,90);groundMap.needsUpdate=true;
