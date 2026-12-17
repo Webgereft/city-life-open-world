@@ -4,8 +4,8 @@ import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js';
 import { createWorldCollision } from './world-collision.js';
 
 const root=document.querySelector('#app'), scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,250,700);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
+scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,320,1900);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics,powerPreference:'high-performance',alpha:false,stencil:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGraphics?1.35:1.9));renderer.setSize(innerWidth,innerHeight);
@@ -20,10 +20,10 @@ const cube=new THREE.BoxGeometry(1,1,1);
 const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
-block(0,-.16,0,420,.2,420,M.grass,false);
+block(0,-.16,0,20000,.2,20000,M.grass,false);
 const roads=Array.from({length:11},(_,i)=>(i-5)*36);
-for(const x of roads){block(x,-.04,0,12,.12,420,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,420,M.walk,false);worldCollision.addBox(x+s*7,0,2,420);}for(let z=-205;z<210;z+=13)block(x,.035,z,.15,.02,5,M.mark,false)}
-for(const z of roads){block(0,-.04,z,420,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,420,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,420,2);}for(let x=-205;x<210;x+=13)block(x,.035,z,5,.02,.15,M.mark,false)}
+for(const x of roads){block(x,-.04,0,12,.12,20000,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,20000,M.walk,false);worldCollision.addBox(x+s*7,0,2,20000);}}
+for(const z of roads){block(0,-.04,z,20000,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,20000,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,20000,2);}}
 // Downtown vehicle workshop and service bay.
 const garageFloor=block(-18,.035,18,18,.08,16,material(0x26383d),false);
 const garageRoof=block(-18,4.5,18,18,.35,16,material(0x172a32,.45,.35),false);
@@ -79,14 +79,14 @@ const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48];
 function makeCar(x,z,angle,color){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=new THREE.MeshPhysicalMaterial({color,roughness:.24,metalness:.48,clearcoat:.92,clearcoatRoughness:.16});
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
- const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.04,.58,4.12),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.66,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);\n const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.13,1.05),paint);hood.position.set(0,.31,-1.34);bodyVisual.add(hood);\n const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,.72),paint);trunk.position.set(0,.31,1.48);bodyVisual.add(trunk);
  const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1}));windshield.position.set(0,.76,-1.215);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.5),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,.86);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
  const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
- const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-1.98);bodyVisual.add(frontBumper);
- const rearBumper=frontBumper.clone();rearBumper.position.z=1.98;bodyVisual.add(rearBumper);
+ const sideSkirts=[];for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,2.25),trim);skirt.position.set(side*1.01,-.19,0);bodyVisual.add(skirt);sideSkirts.push(skirt);}\n const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-2.04);bodyVisual.add(frontBumper);
+ const rearBumper=frontBumper.clone();rearBumper.position.z=2.04;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),trim);grille.position.set(0,-.02,-2.018);bodyVisual.add(grille);
  for(const side of [-1,1]){
   const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.19,.055),lamp);headlamp.position.set(side*.68,.08,-2.02);bodyVisual.add(headlamp);
@@ -94,16 +94,16 @@ function makeCar(x,z,angle,color){
   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.22),trim);mirror.position.set(side*.94,.54,-.72);bodyVisual.add(mirror);
   const handle=new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.035),chrome);handle.position.set(side*1.008,.08,.15);bodyVisual.add(handle);
  }
- const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
+ const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}\n const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
   const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,18),trim);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,16),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);wheels.push(w);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.235,20),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);const rimRing=new THREE.Mesh(new THREE.TorusGeometry(.235,.025,8,24),trim);rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.13,.38,wz);g.add(rimRing);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.25,12),trim);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.14,.38,wz);g.add(hub);wheels.push(w);
  }
- cars.push({group:g,wheels,bodyVisual,paint,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0}});
+ cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0}});
 }
 [[7,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
-const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;const playerVelocity=new THREE.Vector3();
+const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60,stridePhase=0;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
@@ -135,7 +135,7 @@ $('#garage-touch')?.addEventListener('click',garageOpen);
 $('#garage-engine').addEventListener('click',()=>upgradeCar('engine'));
 $('#garage-grip').addEventListener('click',()=>upgradeCar('grip'));
 document.querySelectorAll('[data-paint]').forEach(b=>b.addEventListener('click',()=>paintCar(Number(b.dataset.paint))));
-$('#garage-repair').addEventListener('click',()=>{if(!garageCar)return;garageCar.physics.speed=0;garageCar.physics.lateralSpeed=0;garageCar.physics.yawRate=0;garageCar.speed=0;$('#garage-status').textContent='Vehicle reset and ready to drive.';});
+$('#garage-repair').addEventListener('click',()=>{if(!garageCar)return;garageCar.physics.speed=0;garageCar.physics.lateralSpeed=0;garageCar.physics.yawRate=0;garageCar.speed=0;garageCar.damage=0;garageCar.bodyMesh.scale.set(1,1,1);garageCar.frontBumper.position.z=-2.04;garageCar.hood.rotation.x=0;garageCar.bodyVisual.rotation.set(0,0,0);garageCar.damageVisuals.children.forEach(mark=>mark.visible=false);$('#garage-status').textContent='Vehicle repaired and ready to drive.';});
 
 function pause(force){paused=force??!paused;$('#pause').classList.toggle('hidden',!paused);if(paused)keys.clear()}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'){pause();return}if(k==='e'&&!e.repeat){enterExit();return}if(k==='h'&&!e.repeat){$('#help').classList.toggle('hidden');return}if(k==='g'&&!e.repeat){garageOpen();return}keys.add(k)});
@@ -148,10 +148,10 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.c
 renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 const clock=new THREE.Clock();
 function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
-if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.16){say('Impact detected','Your vehicle hit a '+impact.kind+'. Slow down and steer clear.');car.bodyVisual.rotation.z+=impact.x*.025;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
-else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),inputMove=new THREE.Vector3(s,0,-f);if(inputMove.lengthSq()>1)inputMove.normalize();inputMove.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const maxSpeed=keys.has('shift')?9.5:5.4;const desired=inputMove.multiplyScalar(maxSpeed);playerVelocity.lerp(desired,1-Math.exp(-(desired.lengthSq()?11:7)*dt));const travel=playerVelocity.clone().multiplyScalar(dt);const steps=Math.max(1,Math.ceil(travel.length()/.12));for(let i=0;i<steps;i++){player.position.addScaledVector(travel,1/steps);player.position.x=THREE.MathUtils.clamp(player.position.x,-198,198);player.position.z=THREE.MathUtils.clamp(player.position.z,-198,198);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);}const moving=playerVelocity.length()>.35;if(moving){player.rotation.y=Math.atan2(-playerVelocity.x,-playerVelocity.z);const swing=Math.sin(performance.now()*.012)*(keys.has('shift')?.72:.42)*Math.min(1,playerVelocity.length()/3);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
+if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.12){const hitPower=THREE.MathUtils.clamp((impact.impact-.08)*1.25,0,.8);car.damage=THREE.MathUtils.clamp(car.damage+hitPower*.34,0,1);say('Impact detected','Vehicle damage '+Math.round(car.damage*100)+'% · Visit the garage to repair.');car.bodyVisual.rotation.z=THREE.MathUtils.clamp(car.bodyVisual.rotation.z+impact.x*.035,-.16,.16);car.bodyVisual.rotation.x=THREE.MathUtils.clamp(car.bodyVisual.rotation.x+impact.z*.025,-.12,.12);car.damageVisuals.children.forEach((mark,i)=>{mark.visible=car.damage>(i+1)*.2});car.bodyMesh.scale.y=1-car.damage*.09;car.frontBumper.position.z=-2.04+car.damage*.22;car.hood.rotation.x=-car.damage*.055;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
+else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),inputMove=new THREE.Vector3(s,0,-f);if(inputMove.lengthSq()>1)inputMove.normalize();inputMove.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const maxSpeed=keys.has('shift')?10.5:6.2;const desired=inputMove.multiplyScalar(maxSpeed);playerVelocity.lerp(desired,1-Math.exp(-(desired.lengthSq()?15:9)*dt));const travel=playerVelocity.clone().multiplyScalar(dt);const steps=Math.max(1,Math.ceil(travel.length()/.12));for(let i=0;i<steps;i++){player.position.addScaledVector(travel,1/steps);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);}const moving=playerVelocity.length()>.35;if(moving){player.rotation.y=Math.atan2(-playerVelocity.x,-playerVelocity.z);stridePhase+=playerVelocity.length()*dt*2.7;const swing=Math.sin(stridePhase)*(keys.has('shift')?.62:.38)*Math.min(1,playerVelocity.length()/3);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
 citySystems.update(dt,driving?car:null);
 const target=driving&&car?car.group.position:player.position,dist=driving?11.5:8.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGraphics?1.35:1.9))});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);setTimeout(()=>{$('#loading').remove();$('#hud').classList.remove('hidden')},650);animate();
