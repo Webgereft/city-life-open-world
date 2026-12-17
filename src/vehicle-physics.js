@@ -56,8 +56,8 @@ function integrateVehicle(car, input, dt){
   const r=new THREE.Vector3(Math.cos(g.rotation.y),0,-Math.sin(g.rotation.y));
   const velocity=f.multiplyScalar(p.speed).add(r.multiplyScalar(p.lateralSpeed));
   g.position.addScaledVector(velocity,dt);
-  g.position.x=clamp(g.position.x,-154,154);
-  g.position.z=clamp(g.position.z,-154,154);
+  g.position.x=clamp(g.position.x,-334,334);
+  g.position.z=clamp(g.position.z,-334,334);
   car.speed=p.speed;
   if(car.bodyVisual){
     const pitch=clamp(p.longitudinalAccel/9.81*.055,-.075,.075);
