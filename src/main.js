@@ -45,11 +45,32 @@ for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
 for(const x of roads)for(let z=-145;z<150;z+=25)for(const s of [-1,1])tree(x+s*9.1,z);
 for(const z of roads)for(let x=-145;x<150;x+=25)for(const s of [-1,1])tree(x,z+s*9.1);
 
-// Stylized pedestrian avatar.
+// Detailed stylized human avatar with articulated limbs and facial details.
 const player=new THREE.Group();scene.add(player);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.37,.65,4,8),material(0xd6a35e));torso.position.y=1.2;torso.castShadow=true;player.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.26,14,12),material(0xd7ad8c));head.position.y=1.94;player.add(head);
-const legs=[];for(const x of [-.18,.18]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.52,3,7),material(0x344c60));l.position.set(x,.43,0);player.add(l);legs.push(l)}
+const skinMat=material(0xc98f70,.9), shirtMat=material(0x315c70,.88), pantsMat=material(0x263747,.9), shoeMat=material(0x171e24,.9), hairMat=material(0x30251f,.95);
+const pelvis=new THREE.Mesh(new THREE.BoxGeometry(.43,.28,.28),pantsMat);pelvis.position.y=.91;player.add(pelvis);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.62,6,12),shirtMat);torso.position.y=1.34;torso.castShadow=true;player.add(torso);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.085,.1,.16,10),skinMat);neck.position.y=1.79;player.add(neck);
+const head=new THREE.Group();head.position.set(0,2.02,0);player.add(head);
+const face=new THREE.Mesh(new THREE.SphereGeometry(.205,18,16),skinMat);face.scale.set(.9,1.13,.9);head.add(face);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.211,16,12,0,Math.PI*2,0,Math.PI*.52),hairMat);hair.position.y=.055;head.add(hair);
+const eyeMat=material(0x171b20,.45), eyeWhite=material(0xf3eee4,.6);
+for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),eyeWhite);eye.position.set(x,.025,.177);head.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),eyeMat);pupil.position.set(x,.025,.199);head.add(pupil);}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),skinMat);nose.scale.set(.7,.8,1);nose.position.set(0,-.035,.19);head.add(nose);
+const arms=[],legs=[];
+function makeLimb(parent,r,len,mat){const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),mat);mesh.castShadow=true;parent.add(mesh);return mesh;}
+for(const side of [-1,1]){
+ const shoulder=new THREE.Group();shoulder.position.set(side*.34,1.58,0);player.add(shoulder);
+ const upper=makeLimb(shoulder,.105,.28,shirtMat);upper.position.y=-.19;
+ const elbow=new THREE.Group();elbow.position.y=-.39;shoulder.add(elbow);
+ const fore=makeLimb(elbow,.082,.25,skinMat);fore.position.y=-.17;
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skinMat);hand.position.y=-.34;elbow.add(hand);arms.push({shoulder,elbow,side});
+ const hip=new THREE.Group();hip.position.set(side*.145,.86,0);player.add(hip);
+ const thigh=makeLimb(hip,.115,.34,pantsMat);thigh.position.y=-.22;
+ const knee=new THREE.Group();knee.position.y=-.43;hip.add(knee);
+ const shin=makeLimb(knee,.085,.31,pantsMat);shin.position.y=-.19;
+ const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.31),shoeMat);shoe.position.set(0,-.37,-.055);shoe.castShadow=true;knee.add(shoe);legs.push({hip,knee,side});
+}
 player.position.set(2,0,4);
 
 // Parked cars are original low-poly procedural models.
@@ -102,15 +123,15 @@ function pause(force){paused=force??!paused;$('#pause').classList.toggle('hidden
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'){pause();return}if(k==='e'&&!e.repeat){enterExit();return}if(k==='h'&&!e.repeat){$('#help').classList.toggle('hidden');return}if(k==='g'&&!e.repeat){garageOpen();return}keys.add(k)});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
 $('#resume').onclick=()=>pause(false);$('#help-button').onclick=()=>$('#help').classList.remove('hidden');$('#close-help').onclick=()=>$('#help').classList.add('hidden');$('#touch-enter').onclick=enterExit;
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys.add(k)},up=e=>{e.preventDefault();keys.delete(k)};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();e.stopPropagation();keys.add(k);b.setPointerCapture?.(e.pointerId);b.classList.add('pressed')};const up=e=>{e.preventDefault();keys.delete(k);b.classList.remove('pressed')};b.addEventListener('contextmenu',e=>e.preventDefault());b.addEventListener('pointerdown',down,{passive:false});b.addEventListener('pointerup',up,{passive:false});b.addEventListener('pointercancel',up,{passive:false});b.addEventListener('lostpointercapture',up);});addEventListener('pointerup',()=>{document.querySelectorAll('[data-key]').forEach(b=>{keys.delete(b.dataset.key);b.classList.remove('pressed')})});
 if(matchMedia('(pointer:coarse)').matches)$('#touch').classList.remove('hidden');
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.05,.65);lastX=e.clientX;lastY=e.clientY});
 renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 const clock=new THREE.Clock();
 function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
-if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car);if(impact&&impact.impact>.16){say('Impact detected','Your vehicle hit a '+impact.kind+'. Slow down and steer clear.');car.bodyVisual.rotation.z+=impact.x*.025;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
-else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*.45;legs[0].rotation.x=swing;legs[1].rotation.x=-swing}else legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));player.position.x=THREE.MathUtils.clamp(player.position.x,-154,154);player.position.z=THREE.MathUtils.clamp(player.position.z,-154,154);worldCollision.collidePedestrian(player);const near=cars.some(c=>player.position.distanceTo(c.group.position)<4.5);say(near?'Car nearby':'Explore the city',near?'Press E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
+if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.16){say('Impact detected','Your vehicle hit a '+impact.kind+'. Slow down and steer clear.');car.bodyVisual.rotation.z+=impact.x*.025;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
+else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*(keys.has('shift')?.72:.42);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}player.position.x=THREE.MathUtils.clamp(player.position.x,-154,154);player.position.z=THREE.MathUtils.clamp(player.position.z,-154,154);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);const near=cars.some(c=>player.position.distanceTo(c.group.position)<4.5);say(near?'Car nearby':'Explore the city',near?'Press E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
 citySystems.update(dt,driving?car:null);
 const target=driving&&car?car.group.position:player.position,dist=driving?10.5:7.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
