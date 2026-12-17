@@ -22,6 +22,7 @@ function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.posit
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
 block(0,-.16,0,200000,.2,200000,M.grass,false);
 // Endless tiled road grid: road segments are recycled around the player.
+const roads=Array.from({length:11},(_,i)=>(i-5)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
 for(let i=0;i<21;i++){
  const v={road:block(0,-.04,0,12,.12,720,M.road,false),sideA:block(-7,-.005,0,2,.16,720,M.walk,false),sideB:block(7,-.005,0,2,.16,720,M.walk,false)};
@@ -41,7 +42,6 @@ function updateEndlessRoads(position){
   h.road.position.z=vz;h.sideA.position.z=vz-7;h.sideB.position.z=vz+7;
  }
 }
-updateEndlessRoads(player.position);
 // Downtown vehicle workshop and service bay.
 const garageFloor=block(-18,.035,18,18,.08,16,material(0x26383d),false);
 const garageRoof=block(-18,4.5,18,18,.35,16,material(0x172a32,.45,.35),false);
@@ -91,6 +91,7 @@ for(const side of [-1,1]){
  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.31),shoeMat);shoe.position.set(0,-.37,-.055);shoe.castShadow=true;knee.add(shoe);legs.push({hip,knee,side});
 }
 player.position.set(2,0,4);
+updateEndlessRoads(player.position);
 
 // Parked cars are original low-poly procedural models.
 const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48];
