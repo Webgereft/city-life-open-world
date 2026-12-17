@@ -37,10 +37,10 @@ const glass=material(0x9ac4d0,.35,.15);
 for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
  if(gx===0&&gz===0)continue;const cx=gx*36,cz=gz*36;
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)){block(cx,-.02,cz,20,.15,20,M.grass,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*17,cz+(rnd()-.5)*17);continue}
- for(let i=0;i<7;i++){const x=cx+(rnd()-.5)*19,z=cz+(rnd()-.5)*19,w=4+rnd()*5,d=4+rnd()*5,h=9+rnd()*28;
+ for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*19,z=cz+(rnd()-.5)*19,w=4+rnd()*5,d=4+rnd()*5,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
  if(h>24)block(x,h+.4,z,w*.25,.8,d*.3,M.dark,false);
- for(let f=1;f<h/3.5;f++)for(const side of [-1,1])block(x+side*(w/2+.012),f*3.2,z,w*.7,.8,.035,glass,false);
+ for(let f=1;f<Math.min(5,h/3.5);f++)for(const side of [-1,1])block(x+side*(w/2+.012),f*3.2,z,w*.7,.8,.035,glass,false);
  }}
 for(const x of roads)for(let z=-325;z<330;z+=25)for(const s of [-1,1])tree(x+s*9.1,z);
 for(const z of roads)for(let x=-325;x<330;x+=25)for(const s of [-1,1])tree(x,z+s*9.1);
@@ -83,7 +83,7 @@ function makeCar(x,z,angle,color){
  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
  const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),material(0x9fc7d1,.22,.18));windshield.position.set(0,.76,-1.215);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.5),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,.86);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
- const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=material(0xfff1c7,.2,.1),tail=material(0xc43f35,.28,.1);
+ const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-1.98);bodyVisual.add(frontBumper);
  const rearBumper=frontBumper.clone();rearBumper.position.z=1.98;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),trim);grille.position.set(0,-.02,-2.018);bodyVisual.add(grille);
