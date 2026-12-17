@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 export function createVehiclePhysics(){
-  return {speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,verticalVelocity:0,accumulator:0};
+  return {speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,verticalVelocity:0,accumulator:0,longitudinalAccel:0,lateralAccel:0};
 }
 
 function integrateVehicle(car, input, dt){
@@ -20,7 +20,7 @@ function integrateVehicle(car, input, dt){
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
 
   // Steering response fades with speed to avoid unrealistic high-speed lock.
-  const speedAbs=Math.abs(p.speed);
+  const speedAbs=Math.abs(p.speed);\n  const previousSpeed=p.speed;
   const steerLimit=maxSteer/(1+speedAbs*.035);
   const targetSteer=steer*steerLimit;
   p.steerAngle=THREE.MathUtils.damp(p.steerAngle,targetSteer,7,dt);
