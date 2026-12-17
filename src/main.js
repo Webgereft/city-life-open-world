@@ -21,7 +21,8 @@ const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=shadow;scene.add(o);return o}
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
 // Stable, seamless grass ground tiles: flat color, no shadows or texture noise.
-const groundMaterial=new THREE.MeshBasicMaterial({color:0x66865a,toneMapped:false,fog:true});
+// Seamless matte asphalt base under the complete streamed city; parks remain green islands.
+const groundMaterial=new THREE.MeshBasicMaterial({color:0x45494d,toneMapped:false,fog:true});
 const groundGeometry=new THREE.PlaneGeometry(720,720);
 const groundTiles=[];
 for(let i=0;i<121;i++){
@@ -48,8 +49,8 @@ function updateGround(position){
 const roads=Array.from({length:11},(_,i)=>(i-5)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
 for(let i=0;i<21;i++){
- const v={road:block(0,-.04,0,12,.12,720,M.road,false),sideA:block(-7,-.005,0,2,.16,720,M.walk,false),sideB:block(7,-.005,0,2,.16,720,M.walk,false)};
- const h={road:block(0,-.04,0,720,.12,12,M.road,false),sideA:block(0,-.005,-7,720,.16,2,M.walk,false),sideB:block(0,-.005,7,720,.16,2,M.walk,false)};
+ const v={road:block(0,-.04,0,12,.12,720,M.road,false),sideA:block(-7,-.005,0,2,.16,720,M.walk,false),sideB:block(7,-.005,0,2,.16,720,M.walk,false),curbA:block(-8.12,.09,0,.22,.22,720,material(0x858780),false),curbB:block(8.12,.09,0,.22,.22,720,material(0x858780),false)};
+ const h={road:block(0,-.04,0,720,.12,12,M.road,false),sideA:block(0,-.005,-7,720,.16,2,M.walk,false),sideB:block(0,-.005,7,720,.16,2,M.walk,false),curbA:block(0,.09,-8.12,720,.22,.22,material(0x858780),false),curbB:block(0,.09,8.12,720,.22,.22,material(0x858780),false)};
  roadTiles.vertical.push(v);roadTiles.horizontal.push(h);
 }
 function updateEndlessRoads(position){
@@ -59,10 +60,10 @@ function updateEndlessRoads(position){
  roadTiles.lastX=ix;roadTiles.lastZ=iz;roadTiles.chunkX=chunkX;roadTiles.chunkZ=chunkZ;
  for(let i=0;i<21;i++){
   const vx=(ix+i-10)*36,vz=(iz+i-10)*36,v=roadTiles.vertical[i],h=roadTiles.horizontal[i];
-  for(const mesh of [v.road,v.sideA,v.sideB])mesh.position.z=chunkZ;
-  v.road.position.x=vx;v.sideA.position.x=vx-7;v.sideB.position.x=vx+7;
-  for(const mesh of [h.road,h.sideA,h.sideB])mesh.position.x=chunkX;
-  h.road.position.z=vz;h.sideA.position.z=vz-7;h.sideB.position.z=vz+7;
+  for(const mesh of [v.road,v.sideA,v.sideB,v.curbA,v.curbB])mesh.position.z=chunkZ;
+  v.road.position.x=vx;v.sideA.position.x=vx-7;v.sideB.position.x=vx+7;v.curbA.position.x=vx-8.12;v.curbB.position.x=vx+8.12;
+  for(const mesh of [h.road,h.sideA,h.sideB,h.curbA,h.curbB])mesh.position.x=chunkX;
+  h.road.position.z=vz;h.sideA.position.z=vz-7;h.sideB.position.z=vz+7;h.curbA.position.z=vz-8.12;h.curbB.position.z=vz+8.12;
  }
 }
 // Downtown vehicle workshop and service bay.
