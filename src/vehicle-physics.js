@@ -38,8 +38,10 @@ function integrateVehicle(car, input, dt){
   if(Math.abs(p.speed)<.045&&Math.abs(throttle)<.01)p.speed=0;
 
   const grip=handbrake?.42:1;
-  const lateralAcceleration=clamp(-p.lateralSpeed*7.2*grip,-gravity*tireGrip,gravity*tireGrip);
+  const lateralAcceleration=clamp(p.speed*p.yawRate-p.lateralSpeed*(handbrake?1.65:7.8),-gravity*tireGrip*grip,gravity*tireGrip*grip);
   p.lateralSpeed+=lateralAcceleration*dt;
+  p.longitudinalAccel=(p.speed-previousSpeed)/dt;
+  p.lateralAccel=lateralAcceleration;
   if(Math.abs(p.lateralSpeed)<.025)p.lateralSpeed=0;
 
   // Bicycle-model yaw response, with a small yaw inertia for smoother transitions.
