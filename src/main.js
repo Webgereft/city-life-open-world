@@ -24,7 +24,14 @@ block(0,-.16,0,340,.2,340,M.grass,false);
 const roads=[-72,-36,0,36,72];
 for(const x of roads){block(x,-.04,0,12,.12,320,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,320,M.walk,false);worldCollision.addBox(x+s*7,0,2,320);}for(let z=-155;z<160;z+=13)block(x,.035,z,.15,.02,5,M.mark,false)}
 for(const z of roads){block(0,-.04,z,320,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,320,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,320,2);}for(let x=-155;x<160;x+=13)block(x,.035,z,5,.02,.15,M.mark,false)}
-let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
+// Downtown vehicle workshop and service bay.
+const garageFloor=block(-18,.035,18,18,.08,16,material(0x26383d),false);
+const garageRoof=block(-18,4.5,18,18,.35,16,material(0x172a32,.45,.35),false);
+for(const x of [-26,-10])for(const z of [11,25])block(x,2.2,z,.35,4.4,.35,material(0x9aaeb1,.35,.45),false);
+const garageSign=block(-18,5.15,9.85,8,1.1,.18,material(0xd6ff55,.4,.1),false);
+const garagePad=new THREE.Mesh(new THREE.TorusGeometry(5.2,.12,8,48),new THREE.MeshStandardMaterial({color:0xd6ff55,emissive:0x354b08}));garagePad.rotation.x=Math.PI/2;garagePad.position.set(-18,.16,18);scene.add(garagePad);
+const garageLights=new THREE.PointLight(0xd6ffb2,18,28);garageLights.position.set(-18,5,18);scene.add(garageLights);
+\nlet seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>material(c));
 const glass=material(0x9ac4d0,.35,.15);
 for(let gx=-2;gx<=2;gx++)for(let gz=-2;gz<=2;gz++){
