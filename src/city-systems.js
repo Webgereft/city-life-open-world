@@ -61,7 +61,7 @@ export function createCitySystems({scene,player,material}) {
   function drawMap(vehicle){
     if(!ctx)return;
     const full=map.dataset.expanded==='true',w=map.width,h=map.height,cx=w/2,cy=h/2;
-    const pos=vehicle?vehicle.group.position:player.position,scale=full?1.38:.34;
+    const pos=vehicle?vehicle.group.position:player.position,scale=full?1.38:.85;
     ctx.clearRect(0,0,w,h);
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#1b3030');bg.addColorStop(1,'#101f29');
     ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
