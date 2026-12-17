@@ -6,13 +6,14 @@ import { createWorldCollision } from './world-collision.js';
 const root=document.querySelector('#app'), scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,180,620);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);
+const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics,powerPreference:'high-performance',alpha:false,stencil:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGraphics?1.35:1.9));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 root.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcefff,0x65745c,2));
-const sun=new THREE.DirectionalLight(0xffe4c1,2.4);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe4c1,2.4);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:2048,mobileGraphics?1024:2048);sun.shadow.camera.left=-360;sun.shadow.camera.right=360;sun.shadow.camera.top=360;sun.shadow.camera.bottom=-360;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;scene.add(sun);
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0x343b40),walk:material(0xbab9ae),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -76,12 +77,12 @@ player.position.set(2,0,4);
 // Parked cars are original low-poly procedural models.
 const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48];
 function makeCar(x,z,angle,color){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=material(color,.34,.28);
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=new THREE.MeshPhysicalMaterial({color,roughness:.24,metalness:.48,clearcoat:.92,clearcoatRoughness:.16});
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.66,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
- const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),material(0x9fc7d1,.22,.18));windshield.position.set(0,.76,-1.215);windshield.rotation.x=-.2;bodyVisual.add(windshield);
+ const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1}));windshield.position.set(0,.76,-1.215);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.5),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,.86);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
  const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-1.98);bodyVisual.add(frontBumper);
@@ -102,7 +103,7 @@ function makeCar(x,z,angle,color){
 [[7,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
-const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;
+const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
@@ -148,7 +149,7 @@ renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domEle
 const clock=new THREE.Clock();
 function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
 if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.16){say('Impact detected','Your vehicle hit a '+impact.kind+'. Slow down and steer clear.');car.bodyVisual.rotation.z+=impact.x*.025;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
-else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*(keys.has('shift')?.72:.42);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}player.position.x=THREE.MathUtils.clamp(player.position.x,-334,334);player.position.z=THREE.MathUtils.clamp(player.position.z,-334,334);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
+else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),inputMove=new THREE.Vector3(s,0,-f);if(inputMove.lengthSq()>1)inputMove.normalize();inputMove.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const maxSpeed=keys.has('shift')?9.5:5.4;const desired=inputMove.multiplyScalar(maxSpeed);playerVelocity.lerp(desired,1-Math.exp(-(desired.lengthSq()?11:7)*dt));const travel=playerVelocity.clone().multiplyScalar(dt);const steps=Math.max(1,Math.ceil(travel.length()/.12));for(let i=0;i<steps;i++){player.position.addScaledVector(travel,1/steps);player.position.x=THREE.MathUtils.clamp(player.position.x,-334,334);player.position.z=THREE.MathUtils.clamp(player.position.z,-334,334);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);}const moving=playerVelocity.length()>.35;if(moving){player.rotation.y=Math.atan2(-playerVelocity.x,-playerVelocity.z);const swing=Math.sin(performance.now()*.012)*(keys.has('shift')?.72:.42)*Math.min(1,playerVelocity.length()/3);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
 citySystems.update(dt,driving?car:null);
 const target=driving&&car?car.group.position:player.position,dist=driving?11.5:8.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
