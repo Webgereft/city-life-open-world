@@ -18,7 +18,7 @@ const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:
 const M={road:material(0x343b40),walk:material(0xbab9ae),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 const cube=new THREE.BoxGeometry(1,1,1);
 const worldCollision=createWorldCollision();
-function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=shadow;scene.add(o);return o}
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
 block(0,-.16,0,200000,.2,200000,M.grass,false);
 // Endless tiled road grid: road segments are recycled around the player.
