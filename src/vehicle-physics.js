@@ -1,0 +1,60 @@
+// Lightweight, fixed-step vehicle dynamics for the browser.
+import * as THREE from 'three';
+
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+export function createVehiclePhysics(){
+  return {speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,verticalVelocity:0};
+}
+
+export function stepVehicle(car, input, dt){
+  const p=car.physics||(car.physics=createVehiclePhysics());
+  const g=car.group;
+  const mass=1320, engineForce=6100, brakeForce=11200, rolling=115, aero=0.39;
+  const wheelbase=2.55, maxSteer=.52, gravity=9.81, tireGrip=1.02;
+  const throttle=clamp(input.throttle,-1,1);
+  const steer=clamp(input.steer,-1,1);
+  const handbrake=!!input.handbrake;
+  const yaw=g.rotation.y;
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+
+  // Steering response fades with speed to avoid unrealistic high-speed lock.
+  const speedAbs=Math.abs(p.speed);
+  const steerLimit=maxSteer/(1+speedAbs*.035);
+  const targetSteer=steer*steerLimit;
+  p.steerAngle=THREE.MathUtils.damp(p.steerAngle,targetSteer,7,dt);
+
+  let drive=throttle*engineForce;
+  if(Math.abs(throttle)<.01)drive-=Math.sign(p.speed)*rolling;
+  drive-=aero*p.speed*Math.abs(p.speed);
+  if(Math.abs(p.speed)>.05&&Math.sign(throttle)!==Math.sign(p.speed)&&Math.abs(throttle)>.05){
+    drive-=Math.sign(p.speed)*brakeForce*Math.abs(throttle);
+  }
+  const longitudinalGrip=mass*gravity*tireGrip;
+  drive=clamp(drive,-longitudinalGrip,longitudinalGrip);
+  p.speed+=drive/mass*dt;
+  p.speed=clamp(p.speed,-11,39);
+  if(Math.abs(p.speed)<.045&&Math.abs(throttle)<.01)p.speed=0;
+
+  const grip=handbrake?.42:1;
+  const lateralAcceleration=clamp(-p.lateralSpeed*7.2*grip,-gravity*tireGrip,gravity*tireGrip);
+  p.lateralSpeed+=lateralAcceleration*dt;
+  if(Math.abs(p.lateralSpeed)<.025)p.lateralSpeed=0;
+
+  // Bicycle-model yaw response, with a small yaw inertia for smoother transitions.
+  const desiredYawRate=(Math.abs(p.speed)/wheelbase)*Math.tan(p.steerAngle)*Math.sign(p.speed||1);
+  const yawResponse=1-Math.exp(-5.5*dt);
+  p.yawRate+=(desiredYawRate-p.yawRate)*yawResponse;
+  if(Math.abs(p.speed)<.15)p.yawRate*=Math.exp(-8*dt);
+  g.rotation.y+=p.yawRate*dt;
+
+  const f=new THREE.Vector3(-Math.sin(g.rotation.y),0,-Math.cos(g.rotation.y));
+  const r=new THREE.Vector3(Math.cos(g.rotation.y),0,-Math.sin(g.rotation.y));
+  const velocity=f.multiplyScalar(p.speed).add(r.multiplyScalar(p.lateralSpeed));
+  g.position.addScaledVector(velocity,dt);
+  g.position.x=clamp(g.position.x,-154,154);
+  g.position.z=clamp(g.position.z,-154,154);
+  car.speed=p.speed;
+  if(car.wheels)car.wheels.forEach((w,i)=>{w.rotation.x+=p.speed*dt*1.7;if(i<2)w.rotation.y= p.steerAngle*.55;});
+}
