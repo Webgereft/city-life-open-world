@@ -22,13 +22,41 @@ const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshStandardMaterial({color:0x789eaa,roughness:.28,metalness:.18,emissive:0xffc979,emissiveIntensity:.08});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0x343b40),walk:material(0xbab9ae),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
+
+// Lightweight procedural PBR surface maps: subtle aggregate grain, generated once.
+function makeSurfaceMap(base, seed, amount=13){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ let state=seed>>>0;
+ const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
+ for(let i=0;i<24000;i++){
+  const v=Math.floor((rand()-.5)*amount*2);
+  const a=.12+rand()*.28;
+  ctx.fillStyle=v>=0?'rgba(255,255,255,'+(a*Math.abs(v)/amount)+')':'rgba(0,0,0,'+(a*Math.abs(v)/amount)+')';
+  const x=rand()*512,y=rand()*512,s=.5+rand()*2.2;
+  ctx.fillRect(x,y,s,s);
+ }
+ const tex=new THREE.CanvasTexture(canvas);
+ tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ return tex;
+}
+const asphaltMap=makeSurfaceMap('#45494d',128,9);
+const concreteMap=makeSurfaceMap('#bab9ae',256,11);
+M.road.map=asphaltMap;M.road.roughness=.94;M.road.needsUpdate=true;
+M.walk.map=concreteMap;M.walk.roughness=.9;M.walk.needsUpdate=true;
+M.grass.roughness=.98;
+
 const cube=new THREE.BoxGeometry(1,1,1);
 const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=shadow;scene.add(o);return o}
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
 // Stable, seamless grass ground tiles: flat color, no shadows or texture noise.
 // Seamless matte asphalt base under the complete streamed city; parks remain green islands.
-const groundMaterial=new THREE.MeshBasicMaterial({color:0x45494d,toneMapped:false,fog:true});
+const groundMap=asphaltMap.clone();groundMap.repeat.set(90,90);groundMap.needsUpdate=true;
+const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundMap,roughness:.96,metalness:0});
 const groundGeometry=new THREE.PlaneGeometry(720,720);
 const groundTiles=[];
 for(let i=0;i<121;i++){
@@ -36,6 +64,7 @@ for(let i=0;i<121;i++){
  tile.rotation.x=-Math.PI/2;
  tile.position.y=-.061;
  tile.frustumCulled=false;
+ tile.receiveShadow=true;
  scene.add(tile);
  groundTiles.push(tile);
 }
