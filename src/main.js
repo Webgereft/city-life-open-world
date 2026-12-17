@@ -53,16 +53,43 @@ const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.castShadow=
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
 const roof=new THREE.Mesh(new THREE.BoxGeometry(1.64,.12,1.8),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
 const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x202326));w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);wheels.push(w)}
-cars.push({group:g,wheels,bodyVisual,speed:0,physics:createVehiclePhysics()})}
+cars.push({group:g,wheels,bodyVisual,paint,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0}})}
 [[-64,-12,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
-const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;
+const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;\nconst garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
-function enterExit(){if(paused)return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
+function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
 let best=null,d=4.5;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;driving=true;player.visible=false;$('#speed').classList.remove('hidden');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
-function pause(force){paused=force??!paused;$('#pause').classList.toggle('hidden',!paused);if(paused)keys.clear()}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'){pause();return}if(k==='e'&&!e.repeat){enterExit();return}if(k==='h'&&!e.repeat){$('#help').classList.toggle('hidden');return}keys.add(k)});
+
+function nearestCar(){let best=null,d=12;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
+function garageOpen(){
+ if(paused)return;
+ const position=driving&&car?car.group.position:player.position;
+ if(position.distanceTo(garagePosition)>12){say('Garage is too far','Drive to the green garage marker near Downtown.');return}
+ garageCar=driving?car:nearestCar();
+ if(!garageCar){say('No vehicle available','Bring a car close to the garage first.');return}
+ $('#garage').classList.remove('hidden');$('#garage-car-name').textContent='CITY COUPE · '+Math.round(Math.abs(garageCar.speed)*3.6)+' KM/H';
+ $('#engine-level').textContent=garageCar.upgrades.engine+'/3';$('#grip-level').textContent=garageCar.upgrades.grip+'/3';
+}
+function garageClose(){$('#garage').classList.add('hidden');}
+function paintCar(color){if(!garageCar)return;garageCar.paint.color.setHex(color);$('#garage-status').textContent='Paint applied. Your car is ready.';}
+function upgradeCar(type){
+ if(!garageCar)return;
+ const level=garageCar.upgrades[type];if(level>=3){$('#garage-status').textContent='This upgrade is already at maximum.';return}
+ garageCar.upgrades[type]++;
+ if(type==='engine')garageCar.physics.engineLevel=garageCar.upgrades.engine;
+ if(type==='grip')garageCar.physics.gripLevel=garageCar.upgrades.grip;
+ $('#engine-level').textContent=garageCar.upgrades.engine+'/3';$('#grip-level').textContent=garageCar.upgrades.grip+'/3';
+ $('#garage-status').textContent=type==='engine'?'Engine tuned. Acceleration improved.':'Tires upgraded. Better cornering grip.';
+}
+$('#garage-close').addEventListener('click',garageClose);
+$('#garage-engine').addEventListener('click',()=>upgradeCar('engine'));
+$('#garage-grip').addEventListener('click',()=>upgradeCar('grip'));
+document.querySelectorAll('[data-paint]').forEach(b=>b.addEventListener('click',()=>paintCar(Number(b.dataset.paint))));
+$('#garage-repair').addEventListener('click',()=>{if(!garageCar)return;garageCar.physics.speed=0;garageCar.physics.lateralSpeed=0;garageCar.physics.yawRate=0;garageCar.speed=0;$('#garage-status').textContent='Vehicle reset and ready to drive.';});
+\nfunction pause(force){paused=force??!paused;$('#pause').classList.toggle('hidden',!paused);if(paused)keys.clear()}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape'){pause();return}if(k==='e'&&!e.repeat){enterExit();return}if(k==='h'&&!e.repeat){$('#help').classList.toggle('hidden');return}if(k==='g'&&!e.repeat){garageOpen();return}keys.add(k)});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
 $('#resume').onclick=()=>pause(false);$('#help-button').onclick=()=>$('#help').classList.remove('hidden');$('#close-help').onclick=()=>$('#help').classList.add('hidden');$('#touch-enter').onclick=enterExit;
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,down=e=>{e.preventDefault();keys.add(k)},up=e=>{e.preventDefault();keys.delete(k)};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
