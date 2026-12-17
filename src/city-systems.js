@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+
+export function createCitySystems({scene,player,material}) {
+  const traffic=[], pedestrians=[], markers=[];
+  const trafficColors=[0x4b86a8,0xd6a94d,0x9b665e,0x6e927c,0x59616d,0xe5e3d8];
+  function makeTrafficCar(x,z,angle,color,index){
+    const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
+    const paint=material(color,.42,.12), glass=material(0x80a9b5,.3,.12), rubber=material(0x25292c);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(1.85,.58,3.65),paint);body.position.y=.62;body.castShadow=true;group.add(body);
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.68,1.8),glass);cabin.position.set(0,1.16,-.15);group.add(cabin);
+    const wheels=[];
+    for(const wx of [-.96,.96])for(const wz of [-1.13,1.13]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.16,10),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.32,wz);group.add(w);wheels.push(w);}
+    traffic.push({group,wheels,axis:index%2,dir:index%3===0?-1:1,speed:5.2+(index%3)*.65,offset:index});
+  }
+  for(let i=0;i<8;i++){
+    const lane=i%2? -2.9:2.9, p=-112+i*31;
+    if(i%2===0)makeTrafficCar(lane,p,0,trafficColors[i%trafficColors.length],i);
+    else makeTrafficCar(p,lane,Math.PI/2,trafficColors[i%trafficColors.length],i);
+  }
+  const skin=material(0xc99472), shirts=[0x3d8f82,0x9c6d56,0x586f9a,0xb18a43,0x8b729d].map(c=>material(c));
+  const pants=material(0x34485a);
+  for(let i=0;i<12;i++){
+    const person=new THREE.Group(), torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.42,3,6),shirts[i%shirts.length]), head=new THREE.Mesh(new THREE.SphereGeometry(.14,9,8),skin);
+    torso.position.y=.82;head.position.y=1.32;person.add(torso,head);
+    const legs=[];
+    for(const x of [-.09,.09]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.35,2,5),pants);leg.position.set(x,.28,0);person.add(leg);legs.push(leg);}
+    const axis=i%2, lane=(i%4<2?-1:1)*9.2, start=-100+i*18;
+    person.position.set(axis?start:lane,0,axis?lane:start);
+    scene.add(person);pedestrians.push({group:person,legs,axis,dir:i%3===0?-1:1,phase:i*.7,speed:1.05+(i%4)*.12});
+  }
+  const objectives=[
+    {name:'Visit the central plaza',x:0,z:0,detail:'Head to the heart of Downtown.'},
+    {name:'Explore the green park',x:-36,z:36,detail:'Find a quiet green corner of the city.'},
+    {name:'Reach the waterfront lookout',x:72,z:-72,detail:'Take a scenic drive across town.'}
+  ];
+  const markerMaterial=new THREE.MeshStandardMaterial({color:0xd6ff55,emissive:0x526b16,roughness:.35});
+  objectives.forEach((o,i)=>{
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.12,8,28),markerMaterial);ring.rotation.x=Math.PI/2;ring.position.set(o.x,.22,o.z);scene.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.5,3.6,10,1,true),new THREE.MeshBasicMaterial({color:0xd6ff55,transparent:true,opacity:.18,side:THREE.DoubleSide}));beam.position.set(o.x,2,o.z);scene.add(beam);
+    markers.push({ring,beam});
+  });
+  let objectiveIndex=0,completed=0;
+  const objectiveName=document.querySelector('#objective-name'),objectiveHint=document.querySelector('#objective-hint'),progress=document.querySelector('#mission-progress');
+  function refreshObjective(){
+    const o=objectives[objectiveIndex];
+    if(objectiveName)objectiveName.textContent=objectiveIndex<objectives.length?o.name:'City explorer';
+    if(objectiveHint)objectiveHint.textContent=objectiveIndex<objectives.length?o.detail:'All city landmarks discovered. Keep exploring!';
+    if(progress)progress.textContent=completed+'/'+objectives.length+' DISCOVERED';
+  }
+  refreshObjective();
+  const map=document.querySelector('#minimap'),ctx=map?.getContext('2d');
+  function drawMap(vehicle){
+    if(!ctx)return;
+    const w=map.width,h=map.height,cx=w/2,cy=h/2,scale=1.03;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle='#17262b';ctx.fillRect(0,0,w,h);
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+    ctx.strokeStyle='#64716c';ctx.lineWidth=5;
+    for(let p=-2;p<=2;p++){ctx.beginPath();ctx.moveTo(p*36,-150);ctx.lineTo(p*36,150);ctx.stroke();ctx.beginPath();ctx.moveTo(-150,p*36);ctx.lineTo(150,p*36);ctx.stroke();}
+    ctx.fillStyle='#54795a';ctx.fillRect(-46,0,20,20);ctx.fillRect(26,-46,20,20);
+    objectives.forEach((o,i)=>{if(i>=objectiveIndex){ctx.beginPath();ctx.fillStyle=i===objectiveIndex?'#d6ff55':'#92a28e';ctx.arc(o.x,o.z,3.4,0,Math.PI*2);ctx.fill();}});
+    const pos=vehicle?vehicle.group.position:player.position;
+    ctx.translate(-pos.x,-pos.z);
+    ctx.fillStyle='#e7f0ec';ctx.beginPath();ctx.arc(pos.x,pos.z,3.5,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function update(dt,vehicle){
+    const controlled=vehicle?.group;
+    for(const t of traffic){
+      const axis=t.axis,delta=t.dir*t.speed*dt;
+      if(axis===0){t.group.position.z+=delta;if(t.group.position.z>145)t.group.position.z=-145;if(t.group.position.z< -145)t.group.position.z=145;}
+      else{t.group.position.x+=delta;if(t.group.position.x>145)t.group.position.x=-145;if(t.group.position.x< -145)t.group.position.x=145;}
+      t.wheels.forEach(w=>w.rotation.x+=dt*t.speed*2);
+      if(controlled&&t.group.position.distanceTo(controlled.position)<3.25){vehicle.speed*=.35;}
+    }
+    for(const p of pedestrians){
+      p.phase+=dt*p.speed*2.6;
+      const step=p.dir*p.speed*dt;
+      if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>112)p.dir=-1;if(p.group.position.x< -112)p.dir=1;}
+      else{p.group.position.z+=step;if(p.group.position.z>112)p.dir=-1;if(p.group.position.z< -112)p.dir=1;}
+      p.legs[0].rotation.x=Math.sin(p.phase)*.48;p.legs[1].rotation.x=-Math.sin(p.phase)*.48;
+    }
+    const pos=controlled?controlled.position:player.position;
+    if(objectiveIndex<objectives.length){
+      const target=objectives[objectiveIndex];
+      if(Math.hypot(pos.x-target.x,pos.z-target.z)<7){completed++;objectiveIndex++;refreshObjective();}
+    }
+    markers.forEach((m,i)=>{const active=i===objectiveIndex;m.ring.visible=active;m.beam.visible=active;if(active){m.ring.rotation.z+=dt*.65;m.beam.material.opacity=.13+Math.sin(performance.now()*.002)*.06;}});
+    drawMap(vehicle);
+  }
+  return {update};
+}
