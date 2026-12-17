@@ -4,10 +4,10 @@ import * as THREE from 'three';
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
 export function createVehiclePhysics(){
-  return {speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,verticalVelocity:0};
+  return {speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,verticalVelocity:0,accumulator:0};
 }
 
-export function stepVehicle(car, input, dt){
+function integrateVehicle(car, input, dt){
   const p=car.physics||(car.physics=createVehiclePhysics());
   const g=car.group;
   const mass=1320, engineForce=6100, brakeForce=11200, rolling=115, aero=0.39;
@@ -25,7 +25,7 @@ export function stepVehicle(car, input, dt){
   const targetSteer=steer*steerLimit;
   p.steerAngle=THREE.MathUtils.damp(p.steerAngle,targetSteer,7,dt);
 
-  let drive=throttle*engineForce;
+  let drive=throttle*engineForce*(input.boost?1.32:1);
   if(Math.abs(throttle)<.01)drive-=Math.sign(p.speed)*rolling;
   drive-=aero*p.speed*Math.abs(p.speed);
   if(Math.abs(p.speed)>.05&&Math.sign(throttle)!==Math.sign(p.speed)&&Math.abs(throttle)>.05){
@@ -34,7 +34,7 @@ export function stepVehicle(car, input, dt){
   const longitudinalGrip=mass*gravity*tireGrip;
   drive=clamp(drive,-longitudinalGrip,longitudinalGrip);
   p.speed+=drive/mass*dt;
-  p.speed=clamp(p.speed,-11,39);
+  p.speed=clamp(p.speed,-11,input.boost?46:39);
   if(Math.abs(p.speed)<.045&&Math.abs(throttle)<.01)p.speed=0;
 
   const grip=handbrake?.42:1;
@@ -57,4 +57,11 @@ export function stepVehicle(car, input, dt){
   g.position.z=clamp(g.position.z,-154,154);
   car.speed=p.speed;
   if(car.wheels)car.wheels.forEach((w,i)=>{w.rotation.x+=p.speed*dt*1.7;if(i<2)w.rotation.y= p.steerAngle*.55;});
+}
+
+export function stepVehicle(car,input,dt){
+  const p=car.physics||(car.physics=createVehiclePhysics());
+  p.accumulator+=Math.min(dt,.05);
+  const fixed=1/120; let steps=0;
+  while(p.accumulator>=fixed&&steps<8){integrateVehicle(car,input,fixed);p.accumulator-=fixed;steps++;}
 }
