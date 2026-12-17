@@ -17,16 +17,24 @@ export function createCitySystems({scene,player,material}) {
     if(i%2===0)makeTrafficCar(lane,p,0,trafficColors[i%trafficColors.length],i);
     else makeTrafficCar(p,lane,Math.PI/2,trafficColors[i%trafficColors.length],i);
   }
-  const skin=material(0xc99472), shirts=[0x3d8f82,0x9c6d56,0x586f9a,0xb18a43,0x8b729d].map(c=>material(c));
-  const pants=material(0x34485a);
+  const skinTones=[0xb98265,0xd09a7a,0x9a684f,0xe0b18e],skinMaterials=skinTones.map(c=>material(c,.9));
+  const shirts=[0x344f59,0x8b604b,0x536b88,0x9b814d,0x665b78].map(c=>material(c,.92));
+  const pants=material(0x303b45,.94),shoeMat=material(0x202428,.86),hairMats=[0x29231f,0x4a3428,0x77716b].map(c=>material(c,.98));
   for(let i=0;i<12;i++){
-    const person=new THREE.Group(), torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.42,3,6),shirts[i%shirts.length]), head=new THREE.Mesh(new THREE.SphereGeometry(.14,9,8),skin);
-    torso.position.y=.82;head.position.y=1.32;person.add(torso,head);
+    const person=new THREE.Group(),skin=skinMaterials[i%skinMaterials.length],shirt=shirts[i%shirts.length];
+    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.175,.43,6,12),shirt);torso.scale.set(1.12,1.04,.88);torso.position.y=.84;torso.castShadow=true;person.add(torso);
+    const chest=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),shirt);chest.scale.set(1.12,.72,.86);chest.position.set(0,1.0,0);person.add(chest);
+    const neck=new THREE.Mesh(new THREE.CylinderGeometry(.052,.065,.12,10),skin);neck.position.y=1.16;person.add(neck);
+    const head=new THREE.Group();head.position.y=1.34;person.add(head);
+    const face=new THREE.Mesh(new THREE.SphereGeometry(.14,16,14),skin);face.scale.set(.92,1.08,.94);head.add(face);
+    const hair=new THREE.Mesh(new THREE.SphereGeometry(.145,14,10,0,Math.PI*2,0,Math.PI*.52),hairMats[i%hairMats.length]);hair.position.y=.035;head.add(hair);
+    const arms=[];
+    for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.235,1.02,0);person.add(arm);const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.067,.23,5,8),shirt);sleeve.position.y=-.13;arm.add(sleeve);const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.047,.2,5,8),skin);forearm.position.set(0,-.36,0);arm.add(forearm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.043,8,8),skin);hand.position.y=-.49;arm.add(hand);arms.push({arm,side});}
     const legs=[];
-    for(const x of [-.09,.09]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.35,2,5),pants);leg.position.set(x,.28,0);person.add(leg);legs.push(leg);}
-    const axis=i%2, lane=(i%4<2?-1:1)*9.2, start=-100+i*18;
+    for(const x of [-.09,.09]){const hip=new THREE.Group();hip.position.set(x,.55,0);person.add(hip);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.25,5,8),pants);thigh.position.y=-.15;hip.add(thigh);const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.057,.24,5,8),pants);shin.position.y=-.39;hip.add(shin);const shoe=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),shoeMat);shoe.scale.set(.065,.04,.115);shoe.position.set(0,-.53,-.045);hip.add(shoe);legs.push(hip);}
+    const axis=i%2,lane=(i%4<2?-1:1)*9.2,start=-100+i*18;
     person.position.set(axis?start:lane,0,axis?lane:start);
-    scene.add(person);pedestrians.push({group:person,legs,axis,dir:i%3===0?-1:1,phase:i*.7,speed:1.05+(i%4)*.12});
+    scene.add(person);pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:1.05+(i%4)*.12});
   }
   const objectives=[
     {name:'Visit the central plaza',x:0,z:0,detail:'Head to the heart of Downtown.'},
@@ -128,7 +136,7 @@ export function createCitySystems({scene,player,material}) {
       const step=p.dir*p.speed*dt;
       if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>185)p.dir=-1;if(p.group.position.x< -185)p.dir=1;}
       else{p.group.position.z+=step;if(p.group.position.z>185)p.dir=-1;if(p.group.position.z< -185)p.dir=1;}
-      p.legs[0].rotation.x=Math.sin(p.phase)*.48;p.legs[1].rotation.x=-Math.sin(p.phase)*.48;
+      const gait=Math.sin(p.phase)*.42;p.legs[0].rotation.x=gait;p.legs[1].rotation.x=-gait;p.arms.forEach(a=>a.arm.rotation.x=-a.side*gait*.72);p.torso.position.y=.84+Math.abs(Math.sin(p.phase*2))*.018;p.head.rotation.z=Math.sin(p.phase)*.018;
     }
     const pos=controlled?controlled.position:player.position;
     if(objectiveIndex<objectives.length){
