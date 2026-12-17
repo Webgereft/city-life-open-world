@@ -10,8 +10,8 @@ export function createVehiclePhysics(){
 function integrateVehicle(car, input, dt){
   const p=car.physics||(car.physics=createVehiclePhysics());
   const g=car.group;
-  const mass=1320, engineForce=6100*(1+(p.engineLevel||0)*.16), brakeForce=11200, rolling=115, aero=0.39;
-  const wheelbase=2.55, maxSteer=.52, gravity=9.81, tireGrip=1.02*(1+(p.gripLevel||0)*.14);
+  const mass=1320, engineForce=6100*(1+(p.engineLevel||0)*.16)*(1-(car.damage||0)*.42), brakeForce=11800, rolling=105, aero=0.39;
+  const wheelbase=2.62, maxSteer=.5, gravity=9.81, tireGrip=1.06*(1+(p.gripLevel||0)*.14)*(1-(car.damage||0)*.3);
   const throttle=clamp(input.throttle,-1,1);
   const steer=clamp(input.steer,-1,1);
   const handbrake=!!input.handbrake;
@@ -49,7 +49,7 @@ function integrateVehicle(car, input, dt){
 
   // Bicycle-model yaw response, with a small yaw inertia for smoother transitions.
   const desiredYawRate=clamp((Math.abs(p.speed)/wheelbase)*Math.tan(p.steerAngle)*Math.sign(p.speed||1),-1.65,1.65);
-  const yawResponse=1-Math.exp(-5.5*dt);
+  const yawResponse=1-Math.exp(-6.2*dt);
   p.yawRate+=(desiredYawRate-p.yawRate)*yawResponse;
   if(Math.abs(p.speed)<.15)p.yawRate*=Math.exp(-8*dt);
   g.rotation.y+=p.yawRate*dt;
@@ -58,8 +58,7 @@ function integrateVehicle(car, input, dt){
   const r=new THREE.Vector3(Math.cos(g.rotation.y),0,-Math.sin(g.rotation.y));
   const velocity=f.multiplyScalar(p.speed).add(r.multiplyScalar(p.lateralSpeed));
   g.position.addScaledVector(velocity,dt);
-  g.position.x=clamp(g.position.x,-198,198);
-  g.position.z=clamp(g.position.z,-198,198);
+
   car.speed=p.speed;
   if(car.bodyVisual){
     const pitch=clamp(p.longitudinalAccel/9.81*.055,-.075,.075);
@@ -71,7 +70,7 @@ function integrateVehicle(car, input, dt){
     w.rotation.x+=p.speed*dt*1.7;
     if(i<2)w.rotation.y=p.steerAngle*.55;
     const s=w.userData.suspension;
-    if(s){const target=clamp(-p.longitudinalAccel*(s.front?-1:1)*.0028+p.lateralAccel*s.side*.0025,-.105,.105);const spring=(target-s.offset)*115-s.velocity*15;s.velocity+=spring*dt;s.offset+=s.velocity*dt;w.position.y=s.baseY+s.offset;}
+    if(s){const target=clamp(-p.longitudinalAccel*(s.front?-1:1)*.0032+p.lateralAccel*s.side*.0028,-.12,.12);const spring=(target-s.offset)*132-s.velocity*17;s.velocity+=spring*dt;s.offset+=s.velocity*dt;w.position.y=s.baseY+s.offset;}
   });
 }
 
