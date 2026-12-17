@@ -21,9 +21,27 @@ const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
 block(0,-.16,0,200000,.2,200000,M.grass,false);
-const roads=Array.from({length:11},(_,i)=>(i-5)*36);
-for(const x of roads){block(x,-.04,0,12,.12,200000,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,200000,M.walk,false);worldCollision.addBox(x+s*7,0,2,200000);}}
-for(const z of roads){block(0,-.04,z,200000,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,200000,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,200000,2);}}
+// Endless tiled road grid: road segments are recycled around the player.
+const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
+for(let i=0;i<21;i++){
+ const v={road:block(0,-.04,0,12,.12,720,M.road,false),sideA:block(-7,-.005,0,2,.16,720,M.walk,false),sideB:block(7,-.005,0,2,.16,720,M.walk,false)};
+ const h={road:block(0,-.04,0,720,.12,12,M.road,false),sideA:block(0,-.005,-7,720,.16,2,M.walk,false),sideB:block(0,-.005,7,720,.16,2,M.walk,false)};
+ roadTiles.vertical.push(v);roadTiles.horizontal.push(h);
+}
+function updateEndlessRoads(position){
+ const ix=Math.floor(position.x/36),iz=Math.floor(position.z/36);
+ const chunkX=Math.floor(position.x/720)*720+360,chunkZ=Math.floor(position.z/720)*720+360;
+ if(ix===roadTiles.lastX&&iz===roadTiles.lastZ&&roadTiles.chunkX===chunkX&&roadTiles.chunkZ===chunkZ)return;
+ roadTiles.lastX=ix;roadTiles.lastZ=iz;roadTiles.chunkX=chunkX;roadTiles.chunkZ=chunkZ;
+ for(let i=0;i<21;i++){
+  const vx=(ix+i-10)*36,vz=(iz+i-10)*36,v=roadTiles.vertical[i],h=roadTiles.horizontal[i];
+  for(const mesh of [v.road,v.sideA,v.sideB])mesh.position.z=chunkZ;
+  v.road.position.x=vx;v.sideA.position.x=vx-7;v.sideB.position.x=vx+7;
+  for(const mesh of [h.road,h.sideA,h.sideB])mesh.position.x=chunkX;
+  h.road.position.z=vz;h.sideA.position.z=vz-7;h.sideB.position.z=vz+7;
+ }
+}
+updateEndlessRoads(player.position);
 // Downtown vehicle workshop and service bay.
 const garageFloor=block(-18,.035,18,18,.08,16,material(0x26383d),false);
 const garageRoof=block(-18,4.5,18,18,.35,16,material(0x172a32,.45,.35),false);
@@ -151,7 +169,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.003,-.05,.65);lastX=e.clientX;lastY=e.clientY});
 renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
 const clock=new THREE.Clock();
-function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
+function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return;updateEndlessRoads(driving&&car?car.group.position:player.position);time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
 if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.12){const hitPower=THREE.MathUtils.clamp((impact.impact-.08)*1.25,0,.8);car.damage=THREE.MathUtils.clamp(car.damage+hitPower*.34,0,1);say('Impact detected','Vehicle damage '+Math.round(car.damage*100)+'% · Visit the garage to repair.');car.bodyVisual.rotation.z=THREE.MathUtils.clamp(car.bodyVisual.rotation.z+impact.x*.035,-.16,.16);car.bodyVisual.rotation.x=THREE.MathUtils.clamp(car.bodyVisual.rotation.x+impact.z*.025,-.12,.12);car.damageVisuals.children.forEach((mark,i)=>{mark.visible=car.damage>(i+1)*.2});car.bodyMesh.scale.y=1-car.damage*.09;car.frontBumper.position.z=-2.04+car.damage*.22;car.hood.rotation.x=-car.damage*.055;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
 else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),inputMove=new THREE.Vector3(s,0,-f);if(inputMove.lengthSq()>1)inputMove.normalize();inputMove.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const maxSpeed=keys.has('shift')?10.5:6.2;const desired=inputMove.multiplyScalar(maxSpeed);playerVelocity.lerp(desired,1-Math.exp(-(desired.lengthSq()?15:9)*dt));const travel=playerVelocity.clone().multiplyScalar(dt);const steps=Math.max(1,Math.ceil(travel.length()/.12));for(let i=0;i<steps;i++){player.position.addScaledVector(travel,1/steps);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);}const moving=playerVelocity.length()>.35;if(moving){player.rotation.y=Math.atan2(-playerVelocity.x,-playerVelocity.z);stridePhase+=playerVelocity.length()*dt*2.7;const swing=Math.sin(stridePhase)*(keys.has('shift')?.62:.38)*Math.min(1,playerVelocity.length()/3);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
 citySystems.update(dt,driving?car:null);
