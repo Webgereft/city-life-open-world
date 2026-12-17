@@ -55,8 +55,8 @@ const head=new THREE.Group();head.position.set(0,2.02,0);player.add(head);
 const face=new THREE.Mesh(new THREE.SphereGeometry(.205,18,16),skinMat);face.scale.set(.9,1.13,.9);head.add(face);
 const hair=new THREE.Mesh(new THREE.SphereGeometry(.211,16,12,0,Math.PI*2,0,Math.PI*.52),hairMat);hair.position.y=.055;head.add(hair);
 const eyeMat=material(0x171b20,.45), eyeWhite=material(0xf3eee4,.6);
-for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),eyeWhite);eye.position.set(x,.025,.177);head.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),eyeMat);pupil.position.set(x,.025,.199);head.add(pupil);}
-const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),skinMat);nose.scale.set(.7,.8,1);nose.position.set(0,-.035,.19);head.add(nose);
+for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.027,8,8),eyeWhite);eye.position.set(x,.025,-.177);head.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),eyeMat);pupil.position.set(x,.025,-.199);head.add(pupil);}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),skinMat);nose.scale.set(.7,.8,1);nose.position.set(0,-.035,-.19);head.add(nose);
 const arms=[],legs=[];
 function makeLimb(parent,r,len,mat){const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),mat);mesh.castShadow=true;parent.add(mesh);return mesh;}
 for(const side of [-1,1]){
@@ -75,21 +75,38 @@ player.position.set(2,0,4);
 
 // Parked cars are original low-poly procedural models.
 const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48];
-function makeCar(x,z,angle,color){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=material(color,.38,.2);
-const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
-const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.castShadow=true;bodyVisual.add(body);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(1.64,.12,1.8),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
-const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x202326));w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);wheels.push(w)}
-cars.push({group:g,wheels,bodyVisual,paint,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0}})}
-[[-64,-12,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
+function makeCar(x,z,angle,color){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=material(color,.34,.28);
+ const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.66,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
+ const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),material(0x9fc7d1,.22,.18));windshield.position.set(0,.76,-1.215);windshield.rotation.x=-.2;bodyVisual.add(windshield);
+ const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.5),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,.86);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
+ const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=material(0xfff1c7,.2,.1),tail=material(0xc43f35,.28,.1);
+ const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-1.98);bodyVisual.add(frontBumper);
+ const rearBumper=frontBumper.clone();rearBumper.position.z=1.98;bodyVisual.add(rearBumper);
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),trim);grille.position.set(0,-.02,-2.018);bodyVisual.add(grille);
+ for(const side of [-1,1]){
+  const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.19,.055),lamp);headlamp.position.set(side*.68,.08,-2.02);bodyVisual.add(headlamp);
+  const taillamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.2,.055),tail);taillamp.position.set(side*.7,.06,2.02);bodyVisual.add(taillamp);
+  const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.22),trim);mirror.position.set(side*.94,.54,-.72);bodyVisual.add(mirror);
+  const handle=new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.035),chrome);handle.position.set(side*1.008,.08,.15);bodyVisual.add(handle);
+ }
+ const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,18),trim);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,16),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);wheels.push(w);
+ }
+ cars.push({group:g,wheels,bodyVisual,paint,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0}});
+}
+[[7,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
-let best=null,d=4.5;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;driving=true;player.visible=false;$('#speed').classList.remove('hidden');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
+let best=null,d=7;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;driving=true;player.visible=false;$('#speed').classList.remove('hidden');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
 
 function nearestCar(){let best=null,d=12;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
 function garageOpen(){
@@ -131,9 +148,9 @@ renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domEle
 const clock=new THREE.Clock();
 function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
 if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.16){say('Impact detected','Your vehicle hit a '+impact.kind+'. Slow down and steer clear.');car.bodyVisual.rotation.z+=impact.x*.025;}$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.6);player.position.copy(car.group.position)}
-else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*(keys.has('shift')?.72:.42);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}player.position.x=THREE.MathUtils.clamp(player.position.x,-154,154);player.position.z=THREE.MathUtils.clamp(player.position.z,-154,154);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);const near=cars.some(c=>player.position.distanceTo(c.group.position)<4.5);say(near?'Car nearby':'Explore the city',near?'Press E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
+else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*(keys.has('shift')?.72:.42);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}player.position.x=THREE.MathUtils.clamp(player.position.x,-154,154);player.position.z=THREE.MathUtils.clamp(player.position.z,-154,154);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
 citySystems.update(dt,driving?car:null);
-const target=driving&&car?car.group.position:player.position,dist=driving?10.5:7.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
+const target=driving&&car?car.group.position:player.position,dist=driving?11.5:8.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);setTimeout(()=>{$('#loading').remove();$('#hud').classList.remove('hidden')},650);animate();
