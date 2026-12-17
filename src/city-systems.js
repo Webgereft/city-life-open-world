@@ -51,12 +51,12 @@ export function createCitySystems({scene,player,material}) {
   const map=document.querySelector('#minimap'),ctx=map?.getContext('2d');
   function drawMap(vehicle){
     if(!ctx)return;
-    const w=map.width,h=map.height,cx=w/2,cy=h/2,scale=1.03;
+    const w=map.width,h=map.height,cx=w/2,cy=h/2,scale=.34;
     ctx.clearRect(0,0,w,h);ctx.fillStyle='#17262b';ctx.fillRect(0,0,w,h);
     ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
     ctx.strokeStyle='#64716c';ctx.lineWidth=5;
-    for(let p=-2;p<=2;p++){ctx.beginPath();ctx.moveTo(p*36,-150);ctx.lineTo(p*36,150);ctx.stroke();ctx.beginPath();ctx.moveTo(-150,p*36);ctx.lineTo(150,p*36);ctx.stroke();}
-    ctx.fillStyle='#54795a';ctx.fillRect(-46,0,20,20);ctx.fillRect(26,-46,20,20);
+    for(let p=-4;p<=4;p++){ctx.beginPath();ctx.moveTo(p*36,-330);ctx.lineTo(p*36,330);ctx.stroke();ctx.beginPath();ctx.moveTo(-330,p*36);ctx.lineTo(330,p*36);ctx.stroke();}
+    ctx.fillStyle='#54795a';ctx.fillRect(-46,0,20,20);ctx.fillRect(26,-46,20,20);ctx.fillRect(98,-118,20,20);ctx.fillRect(-118,62,20,20);
     objectives.forEach((o,i)=>{if(i>=objectiveIndex){ctx.beginPath();ctx.fillStyle=i===objectiveIndex?'#d6ff55':'#92a28e';ctx.arc(o.x,o.z,3.4,0,Math.PI*2);ctx.fill();}});
     const pos=vehicle?vehicle.group.position:player.position;
     ctx.translate(-pos.x,-pos.z);
@@ -79,16 +79,16 @@ export function createCitySystems({scene,player,material}) {
     const controlled=vehicle?.group;
     for(const t of traffic){
       const axis=t.axis,delta=t.dir*t.speed*dt;
-      if(axis===0){t.group.position.z+=delta;if(t.group.position.z>145)t.group.position.z=-145;if(t.group.position.z< -145)t.group.position.z=145;}
-      else{t.group.position.x+=delta;if(t.group.position.x>145)t.group.position.x=-145;if(t.group.position.x< -145)t.group.position.x=145;}
+      if(axis===0){t.group.position.z+=delta;if(t.group.position.z>325)t.group.position.z=-325;if(t.group.position.z< -325)t.group.position.z=325;}
+      else{t.group.position.x+=delta;if(t.group.position.x>325)t.group.position.x=-325;if(t.group.position.x< -325)t.group.position.x=325;}
       t.wheels.forEach(w=>w.rotation.x+=dt*t.speed*2);
       if(controlled&&t.group.position.distanceTo(controlled.position)<3.25){vehicle.speed*=.35;if(vehicle.physics)vehicle.physics.speed=vehicle.speed;}
     }
     for(const p of pedestrians){
       p.phase+=dt*p.speed*2.6;
       const step=p.dir*p.speed*dt;
-      if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>112)p.dir=-1;if(p.group.position.x< -112)p.dir=1;}
-      else{p.group.position.z+=step;if(p.group.position.z>112)p.dir=-1;if(p.group.position.z< -112)p.dir=1;}
+      if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>312)p.dir=-1;if(p.group.position.x< -312)p.dir=1;}
+      else{p.group.position.z+=step;if(p.group.position.z>312)p.dir=-1;if(p.group.position.z< -312)p.dir=1;}
       p.legs[0].rotation.x=Math.sin(p.phase)*.48;p.legs[1].rotation.x=-Math.sin(p.phase)*.48;
     }
     const pos=controlled?controlled.position:player.position;
