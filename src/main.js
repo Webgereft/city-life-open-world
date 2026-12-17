@@ -21,7 +21,7 @@ const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSk
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshStandardMaterial({color:0x789eaa,roughness:.28,metalness:.18,emissive:0xffc979,emissiveIntensity:.08});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const M={road:material(0x343b40),walk:material(0xbab9ae),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
+const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 
 // Lightweight procedural PBR surface maps: subtle aggregate grain, generated once.
 function makeSurfaceMap(base, seed, amount=13){
@@ -45,8 +45,10 @@ function makeSurfaceMap(base, seed, amount=13){
 }
 const asphaltMap=makeSurfaceMap('#45494d',128,9);
 const concreteMap=makeSurfaceMap('#bab9ae',256,11);
-M.road.map=asphaltMap;M.road.roughness=.94;M.road.needsUpdate=true;
-M.walk.map=concreteMap;M.walk.roughness=.9;M.walk.needsUpdate=true;
+// Repeat the surface maps instead of stretching one tiny texture across 720-unit road meshes.
+asphaltMap.repeat.set(90,90);concreteMap.repeat.set(90,90);
+M.road.map=asphaltMap;M.road.color.set(0xffffff);M.road.roughness=.94;M.road.needsUpdate=true;
+M.walk.map=concreteMap;M.walk.color.set(0xffffff);M.walk.roughness=.9;M.walk.needsUpdate=true;
 M.grass.roughness=.98;
 
 const cube=new THREE.BoxGeometry(1,1,1);
