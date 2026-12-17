@@ -268,15 +268,25 @@ const carStyles=[
  {name:'CITY TAXI',body:[2.04,.6,4.12],cabin:[1.66,.75,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
  {name:'ELECTRIC GT',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35}
 ];
+function softBoxGeometry(width,height,depth,radius=.05){
+ const w=width/2,h=height/2,r=Math.min(radius,width*.22,height*.22);
+ const shape=new THREE.Shape();
+ shape.moveTo(-w+r,-h);shape.lineTo(w-r,-h);shape.quadraticCurveTo(w,-h,w,-h+r);
+ shape.lineTo(w,h-r);shape.quadraticCurveTo(w,h,w-r,h);shape.lineTo(-w+r,h);
+ shape.quadraticCurveTo(-w,h,-w,h-r);shape.lineTo(-w,-h+r);shape.quadraticCurveTo(-w,-h,-w+r,-h);
+ const geometry=new THREE.ExtrudeGeometry(shape,{depth:Math.max(.05,depth-radius*1.4),bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:r*.45,bevelThickness:r*.45,curveSegments:4});
+ geometry.translate(0,0,-depth/2);geometry.computeVertexNormals();return geometry;
+}
 function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
- const paint=new THREE.MeshPhysicalMaterial({color,roughness:.22,metalness:.52,clearcoat:1,clearcoatRoughness:.12});
+ const paint=new THREE.MeshPhysicalMaterial({color,roughness:.26,metalness:.38,clearcoat:1,clearcoatRoughness:.16});
+  const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.16,metalness:.12,transparent:true,opacity:.52,clearcoat:.9,depthWrite:false,side:THREE.DoubleSide});
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
- const body=new THREE.Mesh(new THREE.BoxGeometry(...style.body),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(...style.cabin),M.glass);cabin.position.set(0,.61,style.cabinZ);bodyVisual.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(...style.roof),paint);roof.position.set(0,style.cabin[1]+.32,style.roofZ);bodyVisual.add(roof);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(...style.hood),paint);hood.position.set(0,.31,style.hoodZ);bodyVisual.add(hood);
- const trunk=new THREE.Mesh(new THREE.BoxGeometry(...style.trunk),paint);trunk.position.set(0,.31,style.trunkZ);bodyVisual.add(trunk);
+ const body=new THREE.Mesh(softBoxGeometry(...style.body,.12),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
+ const cabin=new THREE.Mesh(softBoxGeometry(...style.cabin,.1),bodyGlass);cabin.position.set(0,.61,style.cabinZ);bodyVisual.add(cabin);
+ const roof=new THREE.Mesh(softBoxGeometry(...style.roof,.06),paint);roof.position.set(0,style.cabin[1]+.32,style.roofZ);bodyVisual.add(roof);
+ const hood=new THREE.Mesh(softBoxGeometry(...style.hood,.055),paint);hood.position.set(0,.31,style.hoodZ);bodyVisual.add(hood);
+ const trunk=new THREE.Mesh(softBoxGeometry(...style.trunk,.05),paint);trunk.position.set(0,.31,style.trunkZ);bodyVisual.add(trunk);
  const glassMat=new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1});
  const windshield=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.91,style.cabin[1]*.72),glassMat);windshield.position.set(0,.76,style.cabinZ-style.cabin[2]/2-.025);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.9,style.cabin[1]*.66),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,style.cabinZ+style.cabin[2]/2+.025);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
