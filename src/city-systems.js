@@ -63,6 +63,18 @@ export function createCitySystems({scene,player,material}) {
     ctx.fillStyle='#e7f0ec';ctx.beginPath();ctx.arc(pos.x,pos.z,3.5,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
+  function collidePlayer(player){
+    let hit=false;
+    for(const p of pedestrians){const dx=player.position.x-p.group.position.x,dz=player.position.z-p.group.position.z,d=Math.hypot(dx,dz),min=.78;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0;player.position.x+=nx*(min-d);player.position.z+=nz*(min-d);hit=true;}}
+    for(const t of traffic){const dx=player.position.x-t.group.position.x,dz=player.position.z-t.group.position.z,d=Math.hypot(dx,dz),min=1.45;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0;player.position.x+=nx*(min-d);player.position.z+=nz*(min-d);hit=true;}}
+    return hit;
+  }
+  function collideVehicle(vehicle){
+    let strongest=null;
+    for(const p of pedestrians){const dx=vehicle.group.position.x-p.group.position.x,dz=vehicle.group.position.z-p.group.position.z,d=Math.hypot(dx,dz),min=1.75;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;const yaw=vehicle.group.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),vx=fx*vehicle.physics.speed+rx*vehicle.physics.lateralSpeed,vz=fz*vehicle.physics.speed+rz*vehicle.physics.lateralSpeed,into=vx*nx+vz*nz;if(into<0){const nvx=vx-1.35*into*nx,nvz=vz-1.35*into*nz;vehicle.physics.speed=nvx*fx+nvz*fz;vehicle.physics.lateralSpeed=nvx*rx+nvz*rz;vehicle.speed=vehicle.physics.speed;}strongest={x:nx,z:nz,depth,kind:'pedestrian',impact:Math.min(1,Math.abs(into)/15)};}}
+    for(const t of traffic){const dx=vehicle.group.position.x-t.group.position.x,dz=vehicle.group.position.z-t.group.position.z,d=Math.hypot(dx,dz),min=2.45;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;vehicle.physics.speed*=.45;vehicle.physics.lateralSpeed*=.5;vehicle.speed=vehicle.physics.speed;strongest={x:nx,z:nz,depth,kind:'traffic',impact:.35};}}
+    return strongest;
+  }
   function update(dt,vehicle){
     const controlled=vehicle?.group;
     for(const t of traffic){
@@ -87,5 +99,5 @@ export function createCitySystems({scene,player,material}) {
     markers.forEach((m,i)=>{const active=i===objectiveIndex;m.ring.visible=active;m.beam.visible=active;if(active){m.ring.rotation.z+=dt*.65;m.beam.material.opacity=.13+Math.sin(performance.now()*.002)*.06;}});
     drawMap(vehicle);
   }
-  return {update};
+  return {update,collidePlayer,collideVehicle};
 }
