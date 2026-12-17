@@ -81,11 +81,14 @@ function makeCar(x,z,angle,color){
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.04,.58,4.12),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.66,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);\n const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.13,1.05),paint);hood.position.set(0,.31,-1.34);bodyVisual.add(hood);\n const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,.72),paint);trunk.position.set(0,.31,1.48);bodyVisual.add(trunk);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.78),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.72,.13,1.05),paint);hood.position.set(0,.31,-1.34);bodyVisual.add(hood);
+ const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,.72),paint);trunk.position.set(0,.31,1.48);bodyVisual.add(trunk);
  const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1}));windshield.position.set(0,.76,-1.215);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.5),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,.86);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
  const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
- const sideSkirts=[];for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,2.25),trim);skirt.position.set(side*1.01,-.19,0);bodyVisual.add(skirt);sideSkirts.push(skirt);}\n const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-2.04);bodyVisual.add(frontBumper);
+ const sideSkirts=[];for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,2.25),trim);skirt.position.set(side*1.01,-.19,0);bodyVisual.add(skirt);sideSkirts.push(skirt);}
+ const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.92,.16,.14),chrome);frontBumper.position.set(0,-.16,-2.04);bodyVisual.add(frontBumper);
  const rearBumper=frontBumper.clone();rearBumper.position.z=2.04;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),trim);grille.position.set(0,-.02,-2.018);bodyVisual.add(grille);
  for(const side of [-1,1]){
@@ -94,7 +97,8 @@ function makeCar(x,z,angle,color){
   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.22),trim);mirror.position.set(side*.94,.54,-.72);bodyVisual.add(mirror);
   const handle=new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.035),chrome);handle.position.set(side*1.008,.08,.15);bodyVisual.add(handle);
  }
- const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}\n const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
+ const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
+ const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
   const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,18),trim);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.235,20),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);const rimRing=new THREE.Mesh(new THREE.TorusGeometry(.235,.025,8,24),trim);rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.13,.38,wz);g.add(rimRing);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.25,12),trim);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.14,.38,wz);g.add(hub);wheels.push(w);
  }
