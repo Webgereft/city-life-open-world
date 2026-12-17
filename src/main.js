@@ -22,8 +22,8 @@ function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.posit
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
 block(0,-.16,0,340,.2,340,M.grass,false);
 const roads=[-72,-36,0,36,72];
-for(const x of roads){block(x,-.04,0,12,.12,320,M.road,false);for(const s of [-1,1])block(x+s*7,-.005,0,2,.16,320,M.walk,false);for(let z=-155;z<160;z+=13)block(x,.035,z,.15,.02,5,M.mark,false)}
-for(const z of roads){block(0,-.04,z,320,.12,12,M.road,false);for(const s of [-1,1])block(0,-.005,z+s*7,320,.16,2,M.walk,false);for(let x=-155;x<160;x+=13)block(x,.035,z,5,.02,.15,M.mark,false)}
+for(const x of roads){block(x,-.04,0,12,.12,320,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,320,M.walk,false);worldCollision.addBox(x+s*7,0,2,320);}for(let z=-155;z<160;z+=13)block(x,.035,z,.15,.02,5,M.mark,false)}
+for(const z of roads){block(0,-.04,z,320,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,320,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,320,2);}for(let x=-155;x<160;x+=13)block(x,.035,z,5,.02,.15,M.mark,false)}
 let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>material(c));
 const glass=material(0x9ac4d0,.35,.15);
