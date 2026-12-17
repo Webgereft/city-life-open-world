@@ -70,7 +70,7 @@ export function createCitySystems({scene,player,material}) {
       if(axis===0){t.group.position.z+=delta;if(t.group.position.z>145)t.group.position.z=-145;if(t.group.position.z< -145)t.group.position.z=145;}
       else{t.group.position.x+=delta;if(t.group.position.x>145)t.group.position.x=-145;if(t.group.position.x< -145)t.group.position.x=145;}
       t.wheels.forEach(w=>w.rotation.x+=dt*t.speed*2);
-      if(controlled&&t.group.position.distanceTo(controlled.position)<3.25){vehicle.speed*=.35;}
+      if(controlled&&t.group.position.distanceTo(controlled.position)<3.25){vehicle.speed*=.35;if(vehicle.physics)vehicle.physics.speed=vehicle.speed;}
     }
     for(const p of pedestrians){
       p.phase+=dt*p.speed*2.6;
