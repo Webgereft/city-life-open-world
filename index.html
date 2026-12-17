@@ -25,6 +25,6 @@
  }
  window.addEventListener('error',function(e){showStartupError(e.message||'A game file could not be loaded.');});
  window.addEventListener('unhandledrejection',function(e){showStartupError(e.reason&&e.reason.message||'A game module failed to start.');});
- window.setTimeout(function(){if(!window.__CITY_LIFE_READY__)showStartupError('The game module did not finish loading. Check the connection and reload.');},12000);
+ window.setTimeout(function(){if(!window.__CITY_LIFE_READY__ && loading())showStartupError('The game module did not finish loading. Check the connection and reload.');},12000);
 })();
-</script><script type="module" src="./src/main.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Offline install unavailable",err)));}</script></body></html>
+</script><script type="module" src="./src/main.js" onload="window.__CITY_LIFE_READY__=true;document.getElementById('loading')?.remove();document.getElementById('hud')?.classList.remove('hidden')" onerror="document.getElementById('loading').innerHTML='<b>CL</b><span style=&quot;letter-spacing:1px;line-height:1.8&quot;>GAME FILE FAILED TO LOAD<br>Check connection, then reload.<br><button onclick=&quot;location.reload()&quot;>RELOAD</button></span>'"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Offline install unavailable",err)));}</script></body></html>
