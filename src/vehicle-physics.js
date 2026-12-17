@@ -10,8 +10,8 @@ export function createVehiclePhysics(){
 function integrateVehicle(car, input, dt){
   const p=car.physics||(car.physics=createVehiclePhysics());
   const g=car.group;
-  const mass=1320, engineForce=6100, brakeForce=11200, rolling=115, aero=0.39;
-  const wheelbase=2.55, maxSteer=.52, gravity=9.81, tireGrip=1.02;
+  const mass=1320, engineForce=6100*(1+(p.engineLevel||0)*.16), brakeForce=11200, rolling=115, aero=0.39;
+  const wheelbase=2.55, maxSteer=.52, gravity=9.81, tireGrip=1.02*(1+(p.gripLevel||0)*.14);
   const throttle=clamp(input.throttle,-1,1);
   const steer=clamp(input.steer,-1,1);
   const handbrake=!!input.handbrake;
