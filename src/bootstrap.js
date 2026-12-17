@@ -1,4 +1,4 @@
-// Boot the game with explicit error handling so a failed import never leaves a fake loading screen.
+// Start CITY LIFE without waiting on optional offline-cache cleanup.
 (async()=>{
   const loading=document.getElementById('loading');
   const hud=document.getElementById('hud');
@@ -16,15 +16,6 @@
     loading.append(title,message,retry);
   };
   try{
-    // Remove the previous experimental offline worker/cache while the core game is stabilized.
-    if('serviceWorker' in navigator){
-      const registrations=await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map(reg=>reg.unregister()));
-    }
-    if('caches' in window){
-      const names=await caches.keys();
-      await Promise.all(names.filter(name=>name.startsWith('city-life-')).map(name=>caches.delete(name)));
-    }
     await import('./main.js');
     if(loading)loading.remove();
     if(hud)hud.classList.remove('hidden');
