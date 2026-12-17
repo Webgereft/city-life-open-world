@@ -20,10 +20,10 @@ const cube=new THREE.BoxGeometry(1,1,1);
 const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z){worldCollision.addCircle(x,z,.48);const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.1,8),M.trunk);t.position.set(x,1,z);t.castShadow=true;scene.add(t);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),M.leaf);crown.position.set(x,2.55,z);crown.castShadow=true;scene.add(crown)}
-block(0,-.16,0,20000,.2,20000,M.grass,false);
+block(0,-.16,0,200000,.2,200000,M.grass,false);
 const roads=Array.from({length:11},(_,i)=>(i-5)*36);
-for(const x of roads){block(x,-.04,0,12,.12,20000,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,20000,M.walk,false);worldCollision.addBox(x+s*7,0,2,20000);}}
-for(const z of roads){block(0,-.04,z,20000,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,20000,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,20000,2);}}
+for(const x of roads){block(x,-.04,0,12,.12,200000,M.road,false);for(const s of [-1,1]){block(x+s*7,-.005,0,2,.16,200000,M.walk,false);worldCollision.addBox(x+s*7,0,2,200000);}}
+for(const z of roads){block(0,-.04,z,200000,.12,12,M.road,false);for(const s of [-1,1]){block(0,-.005,z+s*7,200000,.16,2,M.walk,false);worldCollision.addBox(0,z+s*7,200000,2);}}
 // Downtown vehicle workshop and service bay.
 const garageFloor=block(-18,.035,18,18,.08,16,material(0x26383d),false);
 const garageRoof=block(-18,4.5,18,18,.35,16,material(0x172a32,.45,.35),false);
