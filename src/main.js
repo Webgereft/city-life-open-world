@@ -7,13 +7,16 @@ const root=document.querySelector('#app'), scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,320,1900);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics,powerPreference:'high-performance',alpha:false,stencil:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGraphics?1.35:1.9));renderer.setSize(innerWidth,innerHeight);
+// High-resolution rendering: target up to 4K physical pixels on desktop, with a safe mobile cap.
+const deviceMemory=navigator.deviceMemory||4;
+const renderPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.5:1.2):2);
+const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
+renderer.setPixelRatio(renderPixelRatio());renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x65745c,1.8);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe4c1,2.5);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:2048,mobileGraphics?1024:2048);sun.shadow.camera.left=-105;sun.shadow.camera.right=105;sun.shadow.camera.top=105;sun.shadow.camera.bottom=-105;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffe4c1,2.5);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-68;sun.shadow.camera.right=68;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshStandardMaterial({color:0x789eaa,roughness:.28,metalness:.18,emissive:0xffc979,emissiveIntensity:.08});
@@ -242,5 +245,5 @@ else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys
 citySystems.update(dt,driving?car:null);
 const target=driving&&car?car.group.position:player.position,dist=driving?11.5:8.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileGraphics?1.35:1.9))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio())});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);setTimeout(()=>{$('#loading').remove();$('#hud').classList.remove('hidden')},650);animate();
