@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import { createCitySystems } from './city-systems.js';
 
 const root=document.querySelector('#app'), scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,85,230);
@@ -50,6 +51,7 @@ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.64,.12,1.8),paint);roof.positi
 const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x202326));w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);g.add(w);wheels.push(w)}
 cars.push({group:g,wheels,speed:0})}
 [[-64,-12,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
+const citySystems=createCitySystems({THREE,scene,player,material});
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60;
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
@@ -68,6 +70,7 @@ const clock=new THREE.Clock();
 function update(dt){if(paused)return;time=(time+dt*1.5)%1440;const hr=Math.floor(time/60),mn=Math.floor(time%60);$('#clock').textContent=String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');const daylight=.3+.7*Math.max(0,Math.sin(time/1440*Math.PI*2));sun.intensity=.5+2*daylight;
 if(driving&&car){const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),steer=(keys.has('a')?1:0)-(keys.has('d')?1:0);car.speed=THREE.MathUtils.damp(car.speed,f*(keys.has('shift')?22:14),f?2.2:3.4,dt);car.group.rotation.y+=steer*dt*Math.min(1,Math.abs(car.speed)/4)*1.2*Math.sign(car.speed||1);car.group.position.x+=-Math.sin(car.group.rotation.y)*car.speed*dt;car.group.position.z+=-Math.cos(car.group.rotation.y)*car.speed*dt;car.group.position.x=THREE.MathUtils.clamp(car.group.position.x,-154,154);car.group.position.z=THREE.MathUtils.clamp(car.group.position.z,-154,154);car.wheels.forEach(w=>w.rotation.x+=car.speed*dt*1.7);$('#speed-value').textContent=Math.round(Math.abs(car.speed)*3.1);player.position.copy(car.group.position)}
 else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),v=new THREE.Vector3(s,0,-f);if(v.lengthSq()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);player.position.addScaledVector(v,(keys.has('shift')?9.5:5.4)*dt);player.rotation.y=Math.atan2(-v.x,-v.z);const swing=Math.sin(performance.now()*.012)*.45;legs[0].rotation.x=swing;legs[1].rotation.x=-swing}else legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));player.position.x=THREE.MathUtils.clamp(player.position.x,-154,154);player.position.z=THREE.MathUtils.clamp(player.position.z,-154,154);const near=cars.some(c=>player.position.distanceTo(c.group.position)<4.5);say(near?'Car nearby':'Explore the city',near?'Press E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
+citySystems.update(dt,driving?car:null);
 const target=driving&&car?car.group.position:player.position,dist=driving?10.5:7.5,offset=new THREE.Vector3(Math.sin(yaw)*dist,4.2+pitch*5,Math.cos(yaw)*dist);camera.position.lerp(target.clone().add(offset),1-Math.exp(-5*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);update(Math.min(clock.getDelta(),.05));renderer.render(scene,camera)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
