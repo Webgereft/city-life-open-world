@@ -46,11 +46,12 @@ player.position.set(2,0,4);
 // Parked cars are original low-poly procedural models.
 const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48];
 function makeCar(x,z,angle,color){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;const paint=material(color,.38,.2);
-const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.position.y=.67;body.castShadow=true;g.add(body);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.72,2.05),M.glass);cabin.position.set(0,1.28,-.18);g.add(cabin);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(1.64,.12,1.8),paint);roof.position.set(0,1.66,-.18);g.add(roof);
-const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x202326));w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);g.add(w);wheels.push(w)}
-cars.push({group:g,wheels,speed:0,physics:createVehiclePhysics()})}
+const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2,.58,4),paint);body.castShadow=true;bodyVisual.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.72,2.05),M.glass);cabin.position.set(0,.61,-.18);bodyVisual.add(cabin);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(1.64,.12,1.8),paint);roof.position.set(0,.99,-.18);bodyVisual.add(roof);
+const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x202326));w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);wheels.push(w)}
+cars.push({group:g,wheels,bodyVisual,speed:0,physics:createVehiclePhysics()})}
 [[-64,-12,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length]));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
