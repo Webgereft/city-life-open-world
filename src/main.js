@@ -607,7 +607,7 @@ function softBoxGeometry(width,height,depth,radius=.05){
  geometry.translate(0,0,-depth/2);geometry.computeVertexNormals();return geometry;
 }
 function makeFreightTrailer(){
- const trailer=new THREE.Group(),boxMat=material(0xcbd4d7,.52,.24),frameMat=material(0x202a30,.62,.52),edgeMat=material(0x9ca9aa,.38,.62),rubber=material(0x171b1e,.96),mud=material(0x252b2f,.92),lampRed=new THREE.MeshStandardMaterial({color:0xff382e,emissive:0x9d100b,emissiveIntensity:.8}),lampAmber=new THREE.MeshStandardMaterial({color:0xffb33e,emissive:0x9b5108,emissiveIntensity:.65);
+ const trailer=new THREE.Group(),boxMat=material(0xcbd4d7,.52,.24),frameMat=material(0x202a30,.62,.52),edgeMat=material(0x9ca9aa,.38,.62),rubber=material(0x171b1e,.96),mud=material(0x252b2f,.92),lampRed=new THREE.MeshStandardMaterial({color:0xff382e,emissive:0x9d100b,emissiveIntensity:.8}),lampAmber=new THREE.MeshStandardMaterial({color:0xffb33e,emissive:0x9b5108,emissiveIntensity:.65});
  const part=(w,h,d,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;trailer.add(m);return m;};
  // Reinforced chassis, aerodynamic box body and roof cap.
  part(2.42,.34,8.25,0,.78,0,frameMat);
