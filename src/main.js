@@ -543,13 +543,44 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*.94,.16,.14),chrome);frontBumper.position.set(0,-.16,-bodyLength/2);bodyVisual.add(frontBumper);
  const rearBumper=frontBumper.clone();rearBumper.position.z=bodyLength/2;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),carTrimMaterial);grille.position.set(0,-.02,-bodyLength/2-.015);bodyVisual.add(grille);
+ const ledWhite=new THREE.MeshStandardMaterial({color:0xeaf5ff,emissive:0xd9efff,emissiveIntensity:1.15,roughness:.2});
+ const ledRed=new THREE.MeshStandardMaterial({color:0xff554b,emissive:0xa91610,emissiveIntensity:.72,roughness:.24});
+ const amber=new THREE.MeshStandardMaterial({color:0xffb64a,emissive:0xb95a08,emissiveIntensity:.65,roughness:.28});
  for(const side of [-1,1]){
-  const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.19,.055),lamp);headlamp.position.set(side*bodyWidth*.33,.08,-bodyLength/2-.025);bodyVisual.add(headlamp);
-  const taillamp=new THREE.Mesh(new THREE.BoxGeometry(.38,.2,.055),tail);taillamp.position.set(side*bodyWidth*.34,.06,bodyLength/2+.025);bodyVisual.add(taillamp);
-  const mirror=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.22),carTrimMaterial);mirror.position.set(side*(bodyWidth/2-.02),.54,style.cabinZ-.55);bodyVisual.add(mirror);
+  const lampHousing=new THREE.Mesh(softBoxGeometry(.54,.22,.085,.065),carTrimMaterial);
+  lampHousing.position.set(side*bodyWidth*.33,.08,-bodyLength/2-.035);bodyVisual.add(lampHousing);
+  const headlamp=new THREE.Mesh(softBoxGeometry(.46,.13,.025,.045),ledWhite);
+  headlamp.position.set(side*bodyWidth*.33,.09,-bodyLength/2-.087);bodyVisual.add(headlamp);
+  const turnSignal=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.018),amber);
+  turnSignal.position.set(side*bodyWidth*.33,.025,-bodyLength/2-.102);bodyVisual.add(turnSignal);
+  const rearHousing=new THREE.Mesh(new THREE.BoxGeometry(.46,.23,.065),carTrimMaterial);
+  rearHousing.position.set(side*bodyWidth*.34,.06,bodyLength/2+.035);bodyVisual.add(rearHousing);
+  const taillamp=new THREE.Mesh(new THREE.BoxGeometry(.39,.15,.025),ledRed);
+  taillamp.position.set(side*bodyWidth*.34,.07,bodyLength/2+.075);bodyVisual.add(taillamp);
+  const reverseLight=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.012),ledWhite);
+  reverseLight.position.set(side*bodyWidth*.34,.025,bodyLength/2+.09);bodyVisual.add(reverseLight);
+  const sideMarker=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,.12),amber);
+  sideMarker.position.set(side*(bodyWidth/2+.012),.04,-bodyLength*.28);bodyVisual.add(sideMarker);
+  const mirror=new THREE.Mesh(softBoxGeometry(.2,.13,.24,.045),carTrimMaterial);
+  mirror.position.set(side*(bodyWidth/2-.02),.54,style.cabinZ-.55);bodyVisual.add(mirror);
+  const mirrorGlass=new THREE.Mesh(new THREE.BoxGeometry(.012,.085,.16),glassMat);
+  mirrorGlass.position.set(side*(bodyWidth/2+.085),.55,style.cabinZ-.55);bodyVisual.add(mirrorGlass);
   const handle=new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.035),chrome);handle.position.set(side*(bodyWidth/2),.08,.15);bodyVisual.add(handle);
  }
- const addDetail=(geo,mat,pos,rot=[0,0,0])=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.rotation.set(...rot);m.castShadow=true;bodyVisual.add(m);return m;};
+ // Front and rear registration plates with simple stamped character marks.
+ const plateMat=material(0xdfe4e2,.55,.12),plateTextMat=material(0x26343a,.7,.08);
+ for(const zSign of [-1,1]){
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.58,.12,.025),plateMat);
+  plate.position.set(0,-.135,zSign*(bodyLength/2+.082));bodyVisual.add(plate);
+  for(let p=0;p<5;p++){const glyph=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.008),plateTextMat);glyph.position.set((p-2)*.075,-.13,zSign*(bodyLength/2+.098));bodyVisual.add(glyph);}
+ }
+ for(const side of [-1,1]){
+  const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.12,16),chrome);
+  exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*bodyWidth*.31,-.23,bodyLength/2+.035);bodyVisual.add(exhaust);
+  const exhaustDark=new THREE.Mesh(new THREE.CylinderGeometry(.038,.045,.012,16),carTrimMaterial);
+  exhaustDark.rotation.x=Math.PI/2;exhaustDark.position.set(side*bodyWidth*.31,-.23,bodyLength/2+.102);bodyVisual.add(exhaustDark);
+ }
+ const addDetail=
  if(styleIndex===2||styleIndex===6){addDetail(new THREE.BoxGeometry(1.42,.09,.16),carTrimMaterial,[0,.78,bodyLength*.43]);addDetail(new THREE.BoxGeometry(.12,.22,.16),carTrimMaterial,[-.57,.67,bodyLength*.43]);addDetail(new THREE.BoxGeometry(.12,.22,.16),carTrimMaterial,[.57,.67,bodyLength*.43]);}
  if(styleIndex===3||styleIndex===4){for(const side of [-1,1])addDetail(new THREE.BoxGeometry(.07,.1,bodyLength*.64),chrome,[side*(bodyWidth*.36),1.68,0]);}
  if(styleIndex===4){addDetail(new THREE.BoxGeometry(1.52,.12,1.05),carTrimMaterial,[0,.94,1.28]);addDetail(new THREE.BoxGeometry(1.42,.08,.92),material(0x343b3c,.8,.08),[0,.87,1.28]);}
