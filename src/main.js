@@ -250,7 +250,7 @@ const garageSign=block(-18,5.15,9.85,8,1.1,.18,material(0xd6ff55,.4,.1),false);
 const garagePad=new THREE.Mesh(new THREE.TorusGeometry(5.2,.12,8,48),new THREE.MeshStandardMaterial({color:0xd6ff55,emissive:0x354b08}));garagePad.rotation.x=Math.PI/2;garagePad.position.set(-18,.16,18);scene.add(garagePad);
 const garageLights=new THREE.PointLight(0xd6ffb2,18,28);garageLights.position.set(-18,5,18);scene.add(garageLights);
 // Freight depot: a compact loading warehouse beside the downtown road.
-const freightDepotPosition=new THREE.Vector3(-180,0,18);
+const freightDepotPosition=new THREE.Vector3(-162,0,28);
 const freightWall=material(0x687a80,.82,.12),freightRoof=material(0x293a42,.48,.42),freightAccent=material(0xd6ff55,.42,.15);
 block(-162,2.4,28,17,4.8,12,freightWall,false);
 block(-162,4.95,28,17.4,.22,12.4,freightRoof,false);
@@ -1036,7 +1036,7 @@ function updateFreight(dt,position){
   car.trailer.group.rotation.y=trailerYaw;car.trailer.yaw=trailerYaw;
  }
  if(freightMarker){freightMarker.rotation.y+=dt*.65;freightMarker.children[0].position.y=5+Math.sin(performance.now()*.002)*.35;}
- const nearDepot=position.distanceTo(freightDepotPosition)<22;
+ const nearDepot=position.distanceTo(freightDepotPosition)<38;
  $('#freight-depot-action')?.classList.toggle('hidden',!nearDepot);
  const nearDrop=!!(freightJob&&driving&&isFreightTruck(car)&&car.group.position.distanceTo(new THREE.Vector3(freightJob.destination.x,0,freightJob.destination.z))<15);
  $('#freight-action')?.classList.toggle('hidden',!nearDrop);
@@ -1216,7 +1216,7 @@ const currentPosition=driving&&car?car.group.position:player.position;
 updateFreight(dt,currentPosition);
 const nearDealer=Math.hypot(currentPosition.x+126,currentPosition.z-18)<24;
 $('#dealer-action')?.classList.toggle('hidden',!nearDealer);
-const nearProperty=Math.hypot(currentPosition.x-(-378),currentPosition.z-306)<13;
+const nearProperty=Math.hypot(currentPosition.x-(-378),currentPosition.z-306)<26;
 $('#property-action')?.classList.toggle('hidden',!nearProperty);
 $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
 if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/4';
