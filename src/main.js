@@ -674,6 +674,9 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const rearBumper=frontBumper.clone();rearBumper.position.z=bodyLength/2;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),carTrimMaterial);grille.position.set(0,-.02,-bodyLength/2-.015);bodyVisual.add(grille);
  // Mercedes-inspired front signatures and class-specific grille treatment.
+  const ledWhite=new THREE.MeshStandardMaterial({color:0xeaf5ff,emissive:0xd9efff,emissiveIntensity:1.15,roughness:.2});
+ const ledRed=new THREE.MeshStandardMaterial({color:0xff554b,emissive:0xa91610,emissiveIntensity:.72,roughness:.24});
+ const amber=new THREE.MeshStandardMaterial({color:0xffb64a,emissive:0xb95a08,emissiveIntensity:.65,roughness:.28});
  const mercedesClass=styleIndex>=0&&styleIndex<=9;
  if(mercedesClass){
   const emblem=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,32),chrome);
@@ -684,9 +687,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
    spoke.position.set(Math.sin(a)*.045,.19+Math.cos(a)*.045,-bodyLength/2-.205);
    spoke.rotation.z=-a;bodyVisual.add(spoke);
   }
-const ledWhite=new THREE.MeshStandardMaterial({color:0xeaf5ff,emissive:0xd9efff,emissiveIntensity:1.15,roughness:.2});
- const ledRed=new THREE.MeshStandardMaterial({color:0xff554b,emissive:0xa91610,emissiveIntensity:.72,roughness:.24});
- const amber=new THREE.MeshStandardMaterial({color:0xffb64a,emissive:0xb95a08,emissiveIntensity:.65,roughness:.28});
+
   if(styleIndex===2||styleIndex===6){
    for(let n=0;n<11;n++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.31,.035),chrome);bar.position.set((n-5)*.09,-.035,-bodyLength/2-.075);bodyVisual.add(bar);}
    const lowerIntake=new THREE.Mesh(new THREE.BoxGeometry(1.48,.15,.06),carTrimMaterial);lowerIntake.position.set(0,-.245,-bodyLength/2-.06);bodyVisual.add(lowerIntake);
