@@ -101,19 +101,19 @@ const roads=Array.from({length:15},(_,i)=>(i-7)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
 // Sidewalks and curbs are broken into block-length segments so they never form
 // bright transverse slabs across intersections.
-const sidewalkMaterial=material(0x858986,.96),curbMaterial=material(0x555e5e,.9);
-const sidewalkV=new THREE.InstancedMesh(new THREE.BoxGeometry(1.35,.12,24),sidewalkMaterial,21*20*2);
-const sidewalkH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.12,1.35),sidewalkMaterial,21*20*2);
+const sidewalkMaterial=material(0x707674,.98),curbMaterial=material(0x42494a,.96);
+const sidewalkV=new THREE.InstancedMesh(new THREE.BoxGeometry(1.05,.10,24),sidewalkMaterial,21*20*2);
+const sidewalkH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.10,1.05),sidewalkMaterial,21*20*2);
 const curbV=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.14,24),curbMaterial,21*20*2);
 const curbH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.14,.14),curbMaterial,21*20*2);
 const sidewalkDummy=new THREE.Object3D();
 for(const mesh of [sidewalkV,sidewalkH,curbV,curbH]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);}
 // Recycled, instanced lane markings: a restrained centre divider and edge lines.
-const markingMaterial=new THREE.MeshStandardMaterial({color:0xbfc4c1,roughness:.94,metalness:0});
+const markingMaterial=new THREE.MeshStandardMaterial({color:0xb0aa91,roughness:1,metalness:0});
 const verticalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,2.5),markingMaterial,21*90);
 const horizontalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.025,.14),markingMaterial,21*90);
-const verticalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.025,720),markingMaterial,42);
-const horizontalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(720,.025,.12),markingMaterial,42);
+const verticalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(.045,.012,720),markingMaterial,42);
+const horizontalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(720,.012,.045),markingMaterial,42);
 for(const mesh of [verticalDashes,horizontalDashes,verticalEdges,horizontalEdges]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);}
 const markingDummy=new THREE.Object3D();
 function updateRoadMarkings(ix,iz,chunkX,chunkZ){
@@ -131,11 +131,11 @@ function updateRoadMarkings(ix,iz,chunkX,chunkZ){
    markingDummy.position.set(p,.035,vz);markingDummy.rotation.set(0,0,0);markingDummy.scale.set(1,1,1);markingDummy.updateMatrix();horizontalDashes.setMatrixAt(hn++,markingDummy.matrix);
   }
   for(const side of [-1,1]){
-   markingDummy.position.set(vx+side*5.55,.035,chunkZ);markingDummy.updateMatrix();verticalEdges.setMatrixAt(en++,markingDummy.matrix);
-   markingDummy.position.set(chunkX,.035,vz+side*5.55);markingDummy.updateMatrix();horizontalEdges.setMatrixAt((i*2)+(side===1?1:0),markingDummy.matrix);
+   markingDummy.position.set(vx+side*5.55,.026,chunkZ);markingDummy.updateMatrix();verticalEdges.setMatrixAt(en++,markingDummy.matrix);
+   markingDummy.position.set(chunkX,.026,vz+side*5.55);markingDummy.updateMatrix();horizontalEdges.setMatrixAt((i*2)+(side===1?1:0),markingDummy.matrix);
   }
  }
- verticalDashes.count=vn;horizontalDashes.count=hn;verticalEdges.count=42;horizontalEdges.count=42;
+ verticalDashes.count=vn;horizontalDashes.count=hn;verticalEdges.count=0;horizontalEdges.count=0;
  for(const mesh of [verticalDashes,horizontalDashes,verticalEdges,horizontalEdges])mesh.instanceMatrix.needsUpdate=true;
 }
 
