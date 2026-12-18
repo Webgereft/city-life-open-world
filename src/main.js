@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createCitySystems } from './city-systems.js?v=taxi-fare-9ccd429';
+import { createCitySystems } from './city-systems.js?v=taxi-map-5e7f4d6';
 import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js';
 import { createWorldCollision } from './world-collision.js';
 
@@ -665,9 +665,11 @@ function makeCar(x,z,angle,color,styleIndex=1){
 }
 [[4.8,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,i===0?0xb9c0c3:colors[(i-1)%colors.length],i===0?10:(i-1)%10));
 cars[0].owned=true;
+let ownedVehicleRecords=[];try{ownedVehicleRecords=JSON.parse(localStorage.getItem('city-life-owned-vehicles')||'[]');if(!Array.isArray(ownedVehicleRecords))ownedVehicleRecords=[];}catch{ownedVehicleRecords=[];}
  const showroomX=[-136.5,-132.3,-128.1,-123.9,-119.7,-115.5];
  for(let style=0;style<12;style++){const row=style<6?0:1,col=style%6;makeCar(showroomX[col],row===0?9.5:26.5,row===0?0:Math.PI,style===11?0xe8d99a:colors[style%colors.length],style);}
 makeCar(-108.5,18,0,0xe6c85b,12);
+ownedVehicleRecords.forEach((v,i)=>{if(Number.isInteger(v.styleIndex)&&v.styleIndex>=0&&v.styleIndex<carStyles.length){const restored=makeCar(12+i*7,4,0,Number(v.color)||0x4e7d9c,v.styleIndex);restored.owned=true;}});
 const citySystems=createCitySystems({THREE,scene,player,material});
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
@@ -679,7 +681,7 @@ function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;yaw=car.group.rotation.y+yaw;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');$('#touch').classList.remove('driving');say('Back on the street','Find another car or keep exploring.');return}
 let best=null,d=7;for(const c of cars){if(!c.owned)continue;const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;yaw=0;driving=true;player.visible=false;$('#speed').classList.remove('hidden');$('#touch').classList.add('driving');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
 
-function nearestCar(){let best=null,d=12;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
+function nearestCar(){let best=null,d=12;for(const c of cars){if(!c.owned)continue;const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
 function garageOpen(){
  if(paused)return;
  const position=driving&&car?car.group.position:player.position;
@@ -702,7 +704,7 @@ function upgradeCar(type){
 }
 function openDealer(){if(paused)return;$('#dealer').classList.remove('hidden');$('#dealer-status').textContent='Choose a vehicle. Prices are fixed.';}
 function closeDealer(){$('#dealer').classList.add('hidden');}
-function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-status').textContent='Not enough money. You need '+(price-wallet).toLocaleString('en-US')+' T more.';return;}wallet-=price;refreshWallet();try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}const spawn=(driving&&car?car.group.position:player.position).clone();const purchased=makeCar(spawn.x+Math.sin(yaw)*5,spawn.z+Math.cos(yaw)*5,yaw,color,styleIndex);purchased.owned=true;$('#dealer-status').textContent=purchased.styleName+' purchased for '+price.toLocaleString('en-US')+' T. It is parked beside you.';say('Vehicle purchased','Walk to your new vehicle and press E to drive.');}
+function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-status').textContent='Not enough money. You need '+(price-wallet).toLocaleString('en-US')+' T more.';return;}wallet-=price;refreshWallet();try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}const spawn=(driving&&car?car.group.position:player.position).clone();const purchased=makeCar(spawn.x+Math.sin(yaw)*5,spawn.z+Math.cos(yaw)*5,yaw,color,styleIndex);purchased.owned=true;ownedVehicleRecords.push({styleIndex,color});try{localStorage.setItem('city-life-owned-vehicles',JSON.stringify(ownedVehicleRecords));}catch{}$('#dealer-status').textContent=purchased.styleName+' purchased for '+price.toLocaleString('en-US')+' T. It is parked beside you.';say('Vehicle purchased','Walk to your new vehicle and press E to drive.');}
 $('#dealer-action')?.addEventListener('click',openDealer);$('#dealer-close')?.addEventListener('click',closeDealer);
 $('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c));
 $('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0xe6c85b));
