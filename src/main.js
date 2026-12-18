@@ -38,6 +38,15 @@ const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.2,metalness:.2,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.05,emissive:0xffc979,emissiveIntensity:.06});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
+// Shared procedural tire tread: subtle diagonal blocks repeat around each tire.
+const tireCanvas=document.createElement('canvas');tireCanvas.width=512;tireCanvas.height=256;
+const tireCtx=tireCanvas.getContext('2d');tireCtx.fillStyle='#171b1e';tireCtx.fillRect(0,0,512,256);
+for(let y=-32;y<288;y+=32)for(let x=-32;x<544;x+=32){
+ tireCtx.fillStyle=((Math.floor(x/32)+Math.floor(y/32))%2===0)?'#303639':'#252b2e';
+ tireCtx.beginPath();tireCtx.moveTo(x+7,y+3);tireCtx.lineTo(x+24,y+3);tireCtx.lineTo(x+15,y+29);tireCtx.lineTo(x-2,y+29);tireCtx.closePath();tireCtx.fill();
+}
+const tireTexture=new THREE.CanvasTexture(tireCanvas);tireTexture.wrapS=THREE.RepeatWrapping;tireTexture.wrapT=THREE.RepeatWrapping;tireTexture.repeat.set(2,1);tireTexture.colorSpace=THREE.SRGBColorSpace;tireTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const brakeCaliperMat=material(0x9a4638,.48,.42);
 
 // Lightweight procedural PBR surface maps: subtle aggregate grain, generated once.
 function makeSurfaceMap(base, seed, amount=13, samples=9000, size=512){
@@ -688,15 +697,17 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const wheels=[];for(const wx of [-bodyWidth*.48,bodyWidth*.48])for(const wz of [-bodyLength*.34,bodyLength*.34]){
   const wheelRadius=style.wheel,wheel=new THREE.Group();
   wheel.position.set(wx,.38,wz);g.add(wheel);
-  const tireMat=material(0x171b1e,.94,.02);
-  const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.235,40,1,false),tireMat);
+  const tireMat=new THREE.MeshStandardMaterial({color:0xffffff,map:tireTexture,roughness:.97,metalness:0});
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.235,48,1,false),tireMat);
   tire.rotation.z=Math.PI/2;wheel.add(tire);
   const sidewallMat=material(0x24292c,.9,.02);
   const outerX=Math.sign(wx)*.085;
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.69,wheelRadius*.69,.035,32),chrome);
   rim.rotation.z=Math.PI/2;rim.position.x=outerX;wheel.add(rim);
-  const disc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.52,wheelRadius*.52,.012,32),material(0x727b80,.42,.72));
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.52,wheelRadius*.52,.012,40),material(0x727b80,.42,.72));
   disc.rotation.z=Math.PI/2;disc.position.x=outerX-Math.sign(wx)*.021;wheel.add(disc);
+  const caliper=new THREE.Mesh(new THREE.BoxGeometry(.055,wheelRadius*.48,.13),brakeCaliperMat);
+  caliper.position.set(outerX+Math.sign(wx)*.012,wheelRadius*.25,-wheelRadius*.22);wheel.add(caliper);
   const sidewall=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.82,.018,7,36),sidewallMat);
   sidewall.rotation.y=Math.PI/2;sidewall.position.x=outerX+Math.sign(wx)*.012;wheel.add(sidewall);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.022,20),carTrimMaterial);
