@@ -198,8 +198,53 @@ const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>{co
 const glass=new THREE.MeshPhysicalMaterial({color:0x9ac4d0,roughness:.24,metalness:.12,clearcoat:.65,clearcoatRoughness:.18});
 const windowTransforms=[];
 const facadeDetailTransforms=[];
+// Capital landmarks: distinctive skyline and civic architecture, kept lightweight for mobile.
+const landmarkStone=material(0xc9c4b5,.82,.08),landmarkRoof=material(0x465b63,.55,.3),landmarkGlass=material(0x6f9ca8,.24,.22),landmarkGold=material(0xb99a58,.38,.55);
+function addCapitalLandmark(kind,cx,cz){
+ const addWindow=(x,y,z,w,h)=>block(x,y,z,w,h,.09,landmarkGlass,false);
+ if(kind==='capitol'){
+  block(cx,0.22,cz,17,.42,15,landmarkStone,false);
+  block(cx,3.8,cz,13,7.2,10,facades[1],false);worldCollision.addBox(cx,cz,13,10);
+  block(cx,7.55,cz,14,.5,11,landmarkRoof,false);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(3.35,24,14,0,Math.PI*2,0,Math.PI/2),landmarkGold);dome.position.set(cx,7.8,cz);dome.castShadow=true;scene.add(dome);
+  const finial=new THREE.Mesh(new THREE.ConeGeometry(.38,1.5,12),landmarkGold);finial.position.set(cx,11.1,cz);scene.add(finial);
+  for(let i=0;i<6;i++){const x=cx-5+i*2;const col=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,5.5,12),landmarkStone);col.position.set(x,3.1,cz-5.3);col.castShadow=true;scene.add(col);worldCollision.addBox(x,cz-5.3,.55,.55);}
+  for(let i=-2;i<=2;i++)addWindow(cx+i*2.15,3.7,cz-5.08,1.05,2.4);
+  const fountain=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.25,.42,24),landmarkStone);fountain.position.set(cx,0.25,cz+10);scene.add(fountain);
+  const water=new THREE.Mesh(new THREE.CircleGeometry(1.7,24),new THREE.MeshStandardMaterial({color:0x4d9cae,roughness:.2,metalness:.18}));water.rotation.x=-Math.PI/2;water.position.set(cx,.48,cz+10);scene.add(water);
+ }else if(kind==='cathedral'){
+  block(cx,.18,cz,15,.36,17,landmarkStone,false);
+  block(cx,5.2,cz,10,10,13,facades[3],false);worldCollision.addBox(cx,cz,10,13);
+  for(const side of [-1,1]){
+   block(cx+side*5.7,8,cz-4,3.1,16,3.1,landmarkStone,false);worldCollision.addBox(cx+side*5.7,cz-4,3.1,3.1);
+   const spire=new THREE.Mesh(new THREE.ConeGeometry(2.1,5,4),landmarkRoof);spire.position.set(cx+side*5.7,18.5,cz-4);spire.rotation.y=Math.PI/4;scene.add(spire);
+  }
+  const rose=new THREE.Mesh(new THREE.CircleGeometry(1.35,24),landmarkGold);rose.position.set(cx,7.4,cz-6.57);scene.add(rose);
+  for(let i=-2;i<=2;i++)addWindow(cx+i*1.65,4.6,cz-6.58,.72,2.2);
+ }else if(kind==='finance'){
+  const towers=[[-6,-5,43,7,7],[5,-5,57,8,8],[-5,6,34,7,7],[6,6,48,7,7]];
+  for(const [ox,oz,height,w,d] of towers){
+   block(cx+ox,height/2,cz+oz,w,height,d,landmarkGlass,false);worldCollision.addBox(cx+ox,cz+oz,w,d);
+   block(cx+ox,height+.25,cz+oz,w+.5,.5,d+.5,landmarkRoof,false);
+   const crown=new THREE.Mesh(new THREE.BoxGeometry(w*.28,2,d*.28),landmarkGold);crown.position.set(cx+ox,height+1.5,cz+oz);scene.add(crown);
+  }
+ }else if(kind==='stadium'){
+  const bowl=new THREE.Mesh(new THREE.CylinderGeometry(8.5,10,5.5,32,1,true),material(0x778b89,.8));bowl.position.set(cx,2.8,cz);bowl.castShadow=true;scene.add(bowl);worldCollision.addBox(cx,cz,17,17);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(8.6,.65,8,40),landmarkStone);rim.rotation.x=Math.PI/2;rim.position.set(cx,5.4,cz);scene.add(rim);
+  const pitch=new THREE.Mesh(new THREE.PlaneGeometry(10,5.5),material(0x47754c));pitch.rotation.x=-Math.PI/2;pitch.position.set(cx,.12,cz);scene.add(pitch);
+  for(let i=-3;i<=3;i++){const light=new THREE.Mesh(new THREE.BoxGeometry(.22,7,.22),landmarkStone);light.position.set(cx+i*2.1,7,cz-7.5);scene.add(light);}
+ }else if(kind==='station'){
+  block(cx,.18,cz,17,.36,14,landmarkStone,false);
+  block(cx,3.4,cz,15,6.4,11,facades[0],false);worldCollision.addBox(cx,cz,15,11);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,15,24,1,true,0,Math.PI),landmarkRoof);roof.rotation.z=Math.PI/2;roof.position.set(cx,6.7,cz);scene.add(roof);
+  for(let i=-3;i<=3;i++)addWindow(cx+i*1.8,3.2,cz-5.58,1.15,2.4);
+  block(cx,6.5,cz-7.5,7,.5,.5,landmarkGold,false);
+ }
+}
+const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'}];
 for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
  if(gx===-1&&gz===0)continue;const cx=gx*36+18,cz=gz*36+18;
+ const landmark=capitalLandmarks.find(v=>v.gx===gx&&v.gz===gz);if(landmark){addCapitalLandmark(landmark.kind,cx,cz);continue;}
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*17,cz+(rnd()-.5)*17);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
