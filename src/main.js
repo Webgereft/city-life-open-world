@@ -359,10 +359,22 @@ facadeDetails.instanceMatrix.needsUpdate=true;
 facadeDetails.castShadow=false;
 facadeDetails.receiveShadow=true;
 scene.add(facadeDetails);
+// Recessed-looking window frames and projecting sills add architectural depth without extra draw calls.
+const windowFrameMat=new THREE.MeshStandardMaterial({color:0x39464a,roughness:.72,metalness:.22});
+const windowSillMat=new THREE.MeshStandardMaterial({color:0xc2c0b5,roughness:.68,metalness:.08});
+const windowFrameMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(.98,1.24,.085),windowFrameMat,windowTransforms.length);
+const windowSillMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1.02,.075,.16),windowSillMat,windowTransforms.length);
 const windowGeometry=new THREE.BoxGeometry(.82,1.08,.065);
 const buildingWindows=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowTransforms.length);
-windowTransforms.forEach((v,i)=>{windowDummy.position.set(v.x,v.y,v.z);windowDummy.rotation.set(0,v.rotation,0);windowDummy.updateMatrix();buildingWindows.setMatrixAt(i,windowDummy.matrix);const lit=rnd()>.58;const shade=lit?.72+rnd()*.28:.24+rnd()*.2;buildingWindows.setColorAt(i,new THREE.Color().setRGB(shade,shade*(.98+rnd()*.04),shade*(.94+rnd()*.08)));});
-buildingWindows.instanceMatrix.needsUpdate=true;if(buildingWindows.instanceColor)buildingWindows.instanceColor.needsUpdate=true;buildingWindows.castShadow=false;buildingWindows.receiveShadow=false;scene.add(buildingWindows);
+windowTransforms.forEach((v,i)=>{
+ const nx=Math.sin(v.rotation),nz=Math.cos(v.rotation);
+ windowDummy.position.set(v.x+nx*.045,v.y,v.z+nz*.045);windowDummy.rotation.set(0,v.rotation,0);windowDummy.updateMatrix();windowFrameMesh.setMatrixAt(i,windowDummy.matrix);
+ windowDummy.position.set(v.x+nx*.075,v.y-.59,v.z+nz*.075);windowDummy.scale.set(1,1,1);windowDummy.updateMatrix();windowSillMesh.setMatrixAt(i,windowDummy.matrix);
+ windowDummy.position.set(v.x,v.y,v.z);windowDummy.updateMatrix();buildingWindows.setMatrixAt(i,windowDummy.matrix);
+ const lit=rnd()>.58;const shade=lit?.72+rnd()*.28:.24+rnd()*.2;buildingWindows.setColorAt(i,new THREE.Color().setRGB(shade,shade*(.98+rnd()*.04),shade*(.94+rnd()*.08)));
+});
+for(const mesh of [windowFrameMesh,windowSillMesh,buildingWindows]){mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);}
+if(buildingWindows.instanceColor)buildingWindows.instanceColor.needsUpdate=true;
 const insideShowroomLot=(x,z)=>x>-142&&x<-110&&z>2&&z<34;
 for(const x of roads)for(let z=-195;z<200;z+=25){if(roads.some(r=>Math.abs(z-r)<9.5))continue;for(const s of [-1,1])if(!insideShowroomLot(x+s*9.1,z))tree(x+s*9.1,z);}
 for(const z of roads)for(let x=-195;x<200;x+=25){if(roads.some(r=>Math.abs(x-r)<9.5))continue;for(const s of [-1,1])if(!insideShowroomLot(x,z+s*9.1))tree(x,z+s*9.1);}
