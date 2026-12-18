@@ -516,19 +516,30 @@ function makeCar(x,z,angle,color,styleIndex=1){
  } 
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
-  const wheelRadius=style.wheel,w=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.24,20),carTrimMaterial);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.61,wheelRadius*.61,.255,24),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);const rimRing=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.7,.025,8,24),carTrimMaterial);rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.13,.38,wz);g.add(rimRing);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.27,12),carTrimMaterial);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.14,.38,wz);g.add(hub);
-  const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.48,wheelRadius*.48,.035,24),material(0x737b7d,.42,.72));brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.set(wx*1.105,.38,wz);g.add(brakeDisc);
-  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.285,16),material(0x8c999d,.3,.78));hubCap.rotation.z=Math.PI/2;hubCap.position.set(wx*1.16,.38,wz);g.add(hubCap);
+  const wheelRadius=style.wheel;
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.24,32),carTrimMaterial);
+  w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);
+  w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
+  // Keep the rim, brake and hub nested inside the tire's outer sidewall.
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.65,wheelRadius*.65,.12,32),chrome);
+  rim.rotation.z=Math.PI/2;rim.position.set(wx*1.035,.38,wz);g.add(rim);
+  const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.49,wheelRadius*.49,.025,28),material(0x737b7d,.42,.72));
+  brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.set(wx*1.075,.38,wz);g.add(brakeDisc);
+  const rimRing=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.72,.018,8,32),carTrimMaterial);
+  rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.105,.38,wz);g.add(rimRing);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.035,16),carTrimMaterial);
+  hub.rotation.z=Math.PI/2;hub.position.set(wx*1.115,.38,wz);g.add(hub);
+  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.064,.064,.025,20),chrome);
+  hubCap.rotation.z=Math.PI/2;hubCap.position.set(wx*1.14,.38,wz);g.add(hubCap);
   if(styleIndex===10){
    const blueCaliper=material(0x1767b8,.38,.32);
-   const caliper=new THREE.Mesh(new THREE.BoxGeometry(.075,.22,.12),blueCaliper);
-   caliper.position.set(wx*1.17,.4,wz-.12);g.add(caliper);
+   const caliper=new THREE.Mesh(new THREE.BoxGeometry(.035,.2,.11),blueCaliper);
+   caliper.position.set(wx*1.09,.4,wz-.12);g.add(caliper);
    const spokeMat=material(0xc5ccce,.24,.82);
    for(let spoke=0;spoke<10;spoke++){
     const a=spoke*Math.PI/5;
-    const bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.235,.035),spokeMat);
-    bar.position.set(wx*1.17,.38+Math.cos(a)*style.wheel*.31,wz+Math.sin(a)*style.wheel*.31);
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.022,.22,.026),spokeMat);
+    bar.position.set(wx*1.105,.38+Math.cos(a)*wheelRadius*.34,wz+Math.sin(a)*wheelRadius*.34);
     bar.rotation.x=-a;g.add(bar);
    }
   }
