@@ -552,7 +552,7 @@ function garageOpen(){
  if(position.distanceTo(garagePosition)>12){say('Garage is too far','Drive to the green garage marker near Downtown.');return}
  garageCar=driving?car:nearestCar();
  if(!garageCar){say('No vehicle available','Bring a car close to the garage first.');return}
- $('#garage').classList.remove('hidden');$('#garage-car-name').textContent='CITY COUPE · '+Math.round(Math.abs(garageCar.speed)*3.6)+' KM/H';
+ $('#garage').classList.remove('hidden');$('#garage-car-name').textContent=garageCar.styleName+' · '+Math.round(Math.abs(garageCar.speed)*3.6)+' KM/H';
  $('#engine-level').textContent=garageCar.upgrades.engine+'/3';$('#grip-level').textContent=garageCar.upgrades.grip+'/3';
 }
 function garageClose(){$('#garage').classList.add('hidden');}
