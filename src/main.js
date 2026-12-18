@@ -243,6 +243,7 @@ function addCapitalLandmark(kind,cx,cz){
 }
 const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'}];
 for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
+ const cx=gx*36+18,cz=gz*36+18;
  if(gx===-4&&gz===0){
   block(cx,-.025,cz,30,.16,30,material(0x44494a,.94),false);
   for(const edge of [-14.7,14.7]){block(cx+edge,.12,cz,.28,.24,30,material(0x8c918d),false);block(cx,.12,cz+edge,30,.24,.28,material(0x8c918d),false);}
@@ -253,7 +254,7 @@ for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
   block(cx,2.55,cz-13.9,8,.55,.18,material(0xe3c96f,.35,.25),false);
   continue;
  }
- if(gx===-1&&gz===0)continue;const cx=gx*36+18,cz=gz*36+18;
+ if(gx===-1&&gz===0)continue;
  const landmark=capitalLandmarks.find(v=>v.gx===gx&&v.gz===gz);if(landmark){addCapitalLandmark(landmark.kind,cx,cz);continue;}
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*14.4,cz+(rnd()-.5)*14.4);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
