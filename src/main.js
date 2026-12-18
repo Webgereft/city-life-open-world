@@ -369,12 +369,23 @@ for(const z of roads)for(let x=-195;x<200;x+=25){if(roads.some(r=>Math.abs(x-r)<
 
 // Procedural human avatar with more natural proportions, layered clothing and articulated joints.
 const player=new THREE.Group();scene.add(player);
-const skinMat=material(0xc58f72,.88),shirtMat=material(0x344f60,.92),pantsMat=material(0x273440,.94),shoeMat=material(0x171c20,.82),hairMat=material(0x29231f,.96);
+// Character PBR: restrained skin grain and fabric microtexture, generated locally for fast loading.
+const skinGrain=makeSurfaceMap('#c58f72',1701,4,1800,256);
+const fabricGrain=makeSurfaceMap('#808080',1702,7,2600,256);
+const skinMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:skinGrain,roughness:.78,metalness:0,sheen:.12,sheenRoughness:.88,clearcoat:.025});
+const shirtMat=new THREE.MeshPhysicalMaterial({color:0x344f60,map:fabricGrain,roughness:.91,metalness:0,sheen:.08,sheenRoughness:.95});
+const pantsMat=new THREE.MeshPhysicalMaterial({color:0x273440,map:fabricGrain,roughness:.94,metalness:0});
+const shoeMat=new THREE.MeshPhysicalMaterial({color:0x171c20,roughness:.72,metalness:.04,clearcoat:.18,clearcoatRoughness:.42});
+const hairMat=new THREE.MeshPhysicalMaterial({color:0x29231f,roughness:.82,metalness:0,sheen:.18,sheenRoughness:.72});
 const pelvis=new THREE.Mesh(new THREE.SphereGeometry(.235,16,12),pantsMat);pelvis.scale.set(1,.68,.82);pelvis.position.y=.91;pelvis.castShadow=true;player.add(pelvis);
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.255,.58,8,16),shirtMat);torso.scale.set(1.13,1.02,.86);torso.position.y=1.34;torso.castShadow=true;player.add(torso);
 const chest=new THREE.Mesh(new THREE.SphereGeometry(.275,16,12),shirtMat);chest.scale.set(1.12,.68,.86);chest.position.set(0,1.53,0);chest.castShadow=true;player.add(chest);
 const collar=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,7,18),material(0x263c49,.9));collar.position.set(0,1.76,0);collar.rotation.x=Math.PI/2;player.add(collar);
 const belt=new THREE.Mesh(new THREE.BoxGeometry(.43,.055,.29),material(0x20272b,.78));belt.position.y=1.0;player.add(belt);
+const beltBuckle=new THREE.Mesh(new THREE.BoxGeometry(.075,.052,.018),new THREE.MeshStandardMaterial({color:0x9b865d,metalness:.72,roughness:.32}));beltBuckle.position.set(0,1.005,-.151);player.add(beltBuckle);
+const shirtPocket=new THREE.Mesh(new THREE.BoxGeometry(.105,.13,.018),shirtMat);shirtPocket.position.set(.16,1.48,-.224);player.add(shirtPocket);
+const pocketFlap=new THREE.Mesh(new THREE.BoxGeometry(.112,.027,.022),material(0x2d4655,.9));pocketFlap.position.set(.16,1.55,-.237);player.add(pocketFlap);
+for(let i=0;i<3;i++){const button=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),material(0xb9b4a5,.55,.18));button.position.set(-.018,1.49-i*.105,-.252);player.add(button);}
 const neck=new THREE.Mesh(new THREE.CylinderGeometry(.078,.095,.17,12),skinMat);neck.position.y=1.79;player.add(neck);
 const head=new THREE.Group();head.position.set(0,2.02,0);player.add(head);
 const face=new THREE.Mesh(new THREE.SphereGeometry(.205,24,20),skinMat);face.scale.set(.91,1.12,.91);face.castShadow=true;head.add(face);
@@ -403,7 +414,10 @@ for(const side of [-1,1]){
  const thigh=makeLimb(hip,.112,.35,pantsMat);thigh.position.y=-.22;
  const knee=new THREE.Group();knee.position.y=-.43;hip.add(knee);
  const shin=makeLimb(knee,.078,.32,pantsMat);shin.position.y=-.19;
- const shoe=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),shoeMat);shoe.scale.set(.105,.065,.19);shoe.position.set(0,-.37,-.075);shoe.castShadow=true;knee.add(shoe);legs.push({hip,knee,side});
+ const sole=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),material(0x0d1114,.96));sole.scale.set(.108,.025,.198);sole.position.set(0,-.405,-.075);knee.add(sole);
+  const shoe=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),shoeMat);shoe.scale.set(.105,.065,.19);shoe.position.set(0,-.37,-.075);shoe.castShadow=true;knee.add(shoe);
+  for(let lace=0;lace<3;lace++){const laceLine=new THREE.Mesh(new THREE.BoxGeometry(.052,.008,.009),material(0xc1bdb3,.8));laceLine.position.set(0,-.335-lace*.012,-.19);knee.add(laceLine);}
+  legs.push({hip,knee,side});
 }
 player.position.set(2,0,4);
 updateEndlessRoads(player.position);
