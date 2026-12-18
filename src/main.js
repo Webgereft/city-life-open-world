@@ -349,7 +349,8 @@ const carStyles=[
  {name:'MUSCLE GT',body:[2.08,.62,4.35],cabin:[1.58,.58,1.62],cabinZ:.02,roof:[1.55,.11,1.42],roofZ:.02,hood:[1.82,.16,1.35],hoodZ:-1.32,trunk:[1.7,.12,.62],trunkZ:1.62,wheel:.37},
  {name:'SPORT WAGON',body:[2.02,.58,4.3],cabin:[1.68,.7,2.35],cabinZ:.02,roof:[1.65,.12,2.15],roofZ:.02,hood:[1.72,.13,.95],hoodZ:-1.38,trunk:[1.72,.13,.72],trunkZ:1.63,wheel:.34},
  {name:'CITY TAXI',body:[2.04,.6,4.12],cabin:[1.66,.75,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
- {name:'ELECTRIC GT',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35}
+ {name:'ELECTRIC GT',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35},
+ {name:'BMW SPORT SEDAN',body:[2.08,.57,4.62],cabin:[1.72,.66,2.12],cabinZ:-.13,roof:[1.68,.105,1.9],roofZ:-.13,hood:[1.82,.12,1.32],hoodZ:-1.48,trunk:[1.78,.11,.62],trunkZ:1.72,wheel:.37}
 ];
 function softBoxGeometry(width,height,depth,radius=.05){
  const w=width/2,h=height/2,r=Math.min(radius,width*.22,height*.22);
@@ -419,17 +420,52 @@ function makeCar(x,z,angle,color,styleIndex=1){
  if(styleIndex===5){addDetail(new THREE.BoxGeometry(1.68,.08,1.7),carTrimMaterial,[0,1.55,.58]);}
  if(styleIndex===8){addDetail(new THREE.BoxGeometry(.48,.16,.28),chrome,[0,1.18,style.cabinZ]);}
  if(styleIndex===9){addDetail(new THREE.BoxGeometry(.7,.045,.12),material(0x39c8ce,.3,.25),[0,.02,-bodyLength/2-.04]);}
+ if(styleIndex===10){
+  const kidneyMat=material(0x101719,.32,.22),grilleChrome=material(0xb9c4c5,.24,.82),intakeMat=material(0x111719,.62,.18);
+  // Twin kidney grille with a slim bright divider and sculpted lower air intakes.
+  for(const side of [-1,1]){
+   const kidney=addDetail(softBoxGeometry(.48,.27,.075,.09),kidneyMat,[side*.265,-.025,-bodyLength/2-.055]);
+   kidney.rotation.y=side*-.035;
+   const surround=addDetail(new THREE.BoxGeometry(.51,.035,.035),grilleChrome,[side*.265,.135,-bodyLength/2-.07]);
+   const lower=addDetail(softBoxGeometry(.55,.18,.07,.045),intakeMat,[side*.48,-.205,-bodyLength/2-.045]);
+   lower.rotation.y=side*.08;
+   const lampHousing=addDetail(softBoxGeometry(.52,.19,.075,.055),carTrimMaterial,[side*.72,.115,-bodyLength/2-.045]);
+   const led=addDetail(new THREE.BoxGeometry(.36,.025,.025),lamp,[side*.72,.14,-bodyLength/2-.09]);
+   led.material=new THREE.MeshStandardMaterial({color:0xe9f3f5,emissive:0xc9e7ff,emissiveIntensity:.75,roughness:.18});
+   addDetail(new THREE.BoxGeometry(.035,.32,.045),grilleChrome,[side*.265,-.02,-bodyLength/2-.09]);
+  }
+  addDetail(new THREE.BoxGeometry(1.42,.09,.08),intakeMat,[0,-.22,-bodyLength/2-.045]);
+  addDetail(new THREE.BoxGeometry(1.7,.055,.12),carTrimMaterial,[0,-.34,-bodyLength/2+.02]);
+  // Rear light bars and a subtle panoramic roof panel.
+  for(const side of [-1,1]){
+   addDetail(new THREE.BoxGeometry(.58,.075,.045),tail,[side*.67,.13,bodyLength/2+.035]);
+   addDetail(new THREE.BoxGeometry(.18,.06,.04),chrome,[side*.67,.13,bodyLength/2+.06]);
+  }
+  addDetail(new THREE.BoxGeometry(1.05,.018,1.2),material(0x202a30,.22,.35),[0,style.cabin[1]+.385,style.cabinZ]);
+ }
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
   const wheelRadius=style.wheel,w=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.24,20),carTrimMaterial);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.61,wheelRadius*.61,.255,24),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);const rimRing=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.7,.025,8,24),carTrimMaterial);rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.13,.38,wz);g.add(rimRing);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.27,12),carTrimMaterial);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.14,.38,wz);g.add(hub);
   const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.48,wheelRadius*.48,.035,24),material(0x737b7d,.42,.72));brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.set(wx*1.105,.38,wz);g.add(brakeDisc);
   const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.285,16),material(0x8c999d,.3,.78));hubCap.rotation.z=Math.PI/2;hubCap.position.set(wx*1.16,.38,wz);g.add(hubCap);
+  if(styleIndex===10){
+   const blueCaliper=material(0x1767b8,.38,.32);
+   const caliper=new THREE.Mesh(new THREE.BoxGeometry(.075,.22,.12),blueCaliper);
+   caliper.position.set(wx*1.17,.4,wz-.12);g.add(caliper);
+   const spokeMat=material(0xc5ccce,.24,.82);
+   for(let spoke=0;spoke<10;spoke++){
+    const a=spoke*Math.PI/5;
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.235,.035),spokeMat);
+    bar.position.set(wx*1.17,.38+Math.cos(a)*style.wheel*.31,wz+Math.sin(a)*style.wheel*.31);
+    bar.rotation.x=-a;g.add(bar);
+   }
+  }
   wheels.push(w);
  }
  cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name});
 }
-[[7,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,colors[i%colors.length],i%carStyles.length));
+[[7,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,i===0?0xb9c0c3:colors[(i-1)%colors.length],i===0?10:(i-1)%10));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
