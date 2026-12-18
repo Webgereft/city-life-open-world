@@ -5,11 +5,17 @@ export function createCitySystems({scene,player,material}) {
   const trafficColors=[0x4b86a8,0xd6a94d,0x9b665e,0x6e927c,0x59616d,0xe5e3d8];
   function makeTrafficCar(x,z,angle,color,index){
     const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=angle;scene.add(group);
-    const paint=material(color,.42,.12), glass=material(0x80a9b5,.3,.12), rubber=material(0x25292c);
-    const body=new THREE.Mesh(new THREE.BoxGeometry(1.85,.58,3.65),paint);body.position.y=.62;body.castShadow=true;group.add(body);
-    const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.68,1.8),glass);cabin.position.set(0,1.16,-.15);group.add(cabin);
+    const paint=new THREE.MeshPhysicalMaterial({color,roughness:.27,metalness:.36,clearcoat:1,clearcoatRoughness:.16}),glass=new THREE.MeshPhysicalMaterial({color:0x78949d,roughness:.18,metalness:.12,transparent:true,opacity:.68,clearcoat:.9,depthWrite:false}),rubber=material(0x202326,.98),rim=material(0x9ca5a7,.3,.78);
+    const bodyShape=new THREE.Shape();bodyShape.moveTo(-.82,-.29);bodyShape.lineTo(.82,-.29);bodyShape.quadraticCurveTo(.925,-.29,.925,-.17);bodyShape.lineTo(.925,.18);bodyShape.quadraticCurveTo(.925,.29,.8,.29);bodyShape.lineTo(-.8,.29);bodyShape.quadraticCurveTo(-.925,.29,-.925,.17);bodyShape.lineTo(-.925,-.17);bodyShape.quadraticCurveTo(-.925,-.29,-.82,-.29);
+    const bodyGeo=new THREE.ExtrudeGeometry(bodyShape,{depth:3.55,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.055,bevelThickness:.045,curveSegments:5});bodyGeo.translate(0,0,-1.775);bodyGeo.computeVertexNormals();
+    const body=new THREE.Mesh(bodyGeo,paint);body.position.y=.62;body.castShadow=true;group.add(body);
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.48,.65,1.82),glass);cabin.position.set(0,1.14,-.12);cabin.castShadow=true;group.add(cabin);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(1.34,.08,1.52),paint);roof.position.set(0,1.49,-.13);group.add(roof);
     const wheels=[];
-    for(const wx of [-.96,.96])for(const wz of [-1.13,1.13]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.16,10),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.32,wz);group.add(w);wheels.push(w);}
+    for(const wx of [-.96,.96])for(const wz of [-1.13,1.13]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.17,16),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.32,wz);group.add(w);wheels.push(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.18,12),rim);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);group.add(hub);}
+    const headlamp=new THREE.MeshStandardMaterial({color:0xfff0cc,emissive:0xffdca0,emissiveIntensity:.65,roughness:.25});
+    const taillamp=new THREE.MeshStandardMaterial({color:0x8e201b,emissive:0x9e1710,emissiveIntensity:.35,roughness:.3});
+    for(const x of [-.66,.66]){const front=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,.045),headlamp);front.position.set(x,.72,-1.81);group.add(front);const rear=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,.045),taillamp);rear.position.set(x,.72,1.81);group.add(rear);}
     traffic.push({group,wheels,axis:index%2,dir:index%3===0?-1:1,speed:5.2+(index%3)*.65,offset:index});
   }
   for(let i=0;i<8;i++){
