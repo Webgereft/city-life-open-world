@@ -607,24 +607,48 @@ function softBoxGeometry(width,height,depth,radius=.05){
  geometry.translate(0,0,-depth/2);geometry.computeVertexNormals();return geometry;
 }
 function makeFreightTrailer(){
- const trailer=new THREE.Group(),boxMat=material(0xd9e1e2,.58,.18),frameMat=material(0x303a40,.62,.48),edgeMat=material(0x9ca9aa,.42,.55),rubber=material(0x171b1e,.95);
+ const trailer=new THREE.Group(),boxMat=material(0xcbd4d7,.52,.24),frameMat=material(0x202a30,.62,.52),edgeMat=material(0x9ca9aa,.38,.62),rubber=material(0x171b1e,.96),mud=material(0x252b2f,.92),lampRed=new THREE.MeshStandardMaterial({color:0xff382e,emissive:0x9d100b,emissiveIntensity:.8}),lampAmber=new THREE.MeshStandardMaterial({color:0xffb33e,emissive:0x9b5108,emissiveIntensity:.65);
  const part=(w,h,d,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;trailer.add(m);return m;};
+ // Reinforced chassis, aerodynamic box body and roof cap.
  part(2.42,.34,8.25,0,.78,0,frameMat);
  part(2.5,2.95,8.05,0,2.38,0,boxMat);
  part(2.56,.12,8.12,0,3.91,0,edgeMat);
+ part(2.52,.08,8.12,0,.98,0,edgeMat);
  for(const side of [-1,1]){
-  for(let z=-3.65;z<=3.66;z+=.72)part(.045,2.88,.055,side*1.265,2.38,z,edgeMat);
+  for(let z=-3.65;z<=3.66;z+=.72)part(.035,2.88,.045,side*1.265,2.38,z,edgeMat);
   part(.06,.12,8.1,side*1.27,.91,0,edgeMat);
+  // Side underrun safety rails and reflective tape.
+  part(.075,.12,7.65,side*1.29,.62,0,edgeMat);
+  part(.025,.075,7.72,side*1.302,1.05,0,lampAmber);
+  for(const z of [-3.65,-2.8,-1.9,-1,0,1,2,3,3.85])part(.018,.09,.16,side*1.304,1.12,z,lampAmber);
+  // Three rear axle mudguards.
+  for(const z of [1.55,2.75,3.95]){
+   const f=new THREE.Mesh(new THREE.BoxGeometry(.12,.22,1.02),mud);f.position.set(side*1.2,.86,z);trailer.add(f);
+  }
  }
+ // Front bulkhead and rear double doors with hinges and locking bars.
  part(2.48,2.9,.12,0,2.38,-4.08,frameMat);
- for(let side of [-1,1])part(.045,2.7,.05,side*1.02,2.38,4.12,edgeMat);
- part(2.05,.08,.08,0,3.8,4.13,edgeMat);
- for(const x of [-1.18,1.18])for(const z of [1.55,2.75,3.95]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.22,20),rubber);
-  wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;trailer.add(wheel);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,16),edgeMat);
-  hub.rotation.z=Math.PI/2;hub.position.set(x,.48,z);trailer.add(hub);
+ for(const x of [-.61,.61]){
+  part(1.18,2.72,.035,x,2.38,4.14,boxMat);
+  for(const y of [1.15,3.55])part(.035,.12,.07,x,y,4.18,edgeMat);
+  part(.035,2.48,.055,x-.48,2.38,4.2,edgeMat);
+  part(.035,2.48,.055,x+.48,2.38,4.2,edgeMat);
  }
+ for(const x of [-.05,.05]){part(.035,2.45,.07,x,2.38,4.22,edgeMat);for(const y of [1.25,3.5])part(.16,.045,.08,x,y,4.25,edgeMat);}
+ part(2.05,.08,.08,0,3.8,4.13,edgeMat);
+ // Landing legs beneath the trailer front.
+ for(const x of [-.86,.86]){part(.09,1.05,.1,x,.48,-2.55,frameMat);part(.42,.07,.36,x,.08,-2.55,edgeMat);}
+ // Six commercial tyres, hubs and wheel fasteners.
+ for(const x of [-1.18,1.18])for(const z of [1.55,2.75,3.95]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.22,24),rubber);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;trailer.add(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.24,20),edgeMat);
+  hub.rotation.z=Math.PI/2;hub.position.set(x,.48,z);trailer.add(hub);
+  for(let n=0;n<8;n++){const a=n*Math.PI/4;const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.25,8),frameMat);bolt.rotation.z=Math.PI/2;bolt.position.set(x*1.015,.48+Math.sin(a)*.13,z+Math.cos(a)*.13);trailer.add(bolt);}
+ }
+ // Rear lighting, bumper and registration plate.
+ for(const x of [-1.02,1.02]){part(.18,.28,.09,x,1.02,4.24,lampRed);part(.12,.12,.09,x,1.28,4.24,lampAmber);}
+ part(2.5,.16,.18,0,.72,4.24,edgeMat);part(.72,.22,.035,0,1.35,4.24,frameMat);
  return trailer;
 }
 function makeCar(x,z,angle,color,styleIndex=1){
@@ -673,6 +697,21 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*.94,.16,.14),chrome);frontBumper.position.set(0,-.16,-bodyLength/2);bodyVisual.add(frontBumper);
  const rearBumper=frontBumper.clone();rearBumper.position.z=bodyLength/2;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),carTrimMaterial);grille.position.set(0,-.02,-bodyLength/2-.015);bodyVisual.add(grille);
+ // Mack-inspired heavy-truck front: tall squared cab, deep grille, steel bumper and marker lamps.
+ if(styleIndex===13){
+  const cabFront=-bodyLength/2-.055;
+  const grilleFrame=new THREE.Mesh(new THREE.BoxGeometry(1.28,.82,.13),chrome);grilleFrame.position.set(0,-.015,cabFront-.045);bodyVisual.add(grilleFrame);
+  const grilleCore=new THREE.Mesh(new THREE.BoxGeometry(1.14,.68,.08),material(0x172126,.46,.58));grilleCore.position.set(0,-.015,cabFront-.12);bodyVisual.add(grilleCore);
+  for(let n=0;n<9;n++){const bar=new THREE.Mesh(new THREE.BoxGeometry(1.08,.035,.035),chrome);bar.position.set(0,-.29+n*.069,cabFront-.17);bodyVisual.add(bar);}
+  const badge=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.055),chrome);badge.position.set(0,.24,cabFront-.18);bodyVisual.add(badge);
+  const bumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*1.06,.22,.28),chrome);bumper.position.set(0,-.39,cabFront-.13);bodyVisual.add(bumper);
+  for(const side of [-1,1]){
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.24,.34,.075),ledWhite);head.position.set(side*.91,-.08,cabFront-.16);bodyVisual.add(head);
+   const marker=new THREE.Mesh(new THREE.BoxGeometry(.11,.07,.06),amber);marker.position.set(side*1.02,.52,cabFront-.1);bodyVisual.add(marker);
+   const mirrorArm=new THREE.Mesh(new THREE.BoxGeometry(.06,.58,.06),carTrimMaterial);mirrorArm.position.set(side*1.18,.5,cabFront+.25);bodyVisual.add(mirrorArm);
+   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.22,.3,.12),chrome);mirror.position.set(side*1.18,.76,cabFront+.25);bodyVisual.add(mirror);
+  }
+ }
  // Mercedes-inspired front signatures and class-specific grille treatment.
   const ledWhite=new THREE.MeshStandardMaterial({color:0xeaf5ff,emissive:0xd9efff,emissiveIntensity:1.15,roughness:.2});
  const ledRed=new THREE.MeshStandardMaterial({color:0xff554b,emissive:0xa91610,emissiveIntensity:.72,roughness:.24});
