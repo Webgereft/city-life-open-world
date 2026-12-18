@@ -444,6 +444,24 @@ function makeCar(x,z,angle,color,styleIndex=1){
   addDetail(new THREE.BoxGeometry(1.05,.018,1.2),material(0x202a30,.22,.35),[0,style.cabin[1]+.385,style.cabinZ]);
  }
  if(styleIndex===10){
+  // Clearly identifiable BMW-style roundels on the hood and rear deck.
+  const roundelDark=material(0x101820,.28,.48),roundelBlue=material(0x1767ad,.32,.28),roundelWhite=material(0xf1f3f4,.32,.18);
+  const addRoundel=(z,y,front=true)=>{
+   const disc=new THREE.Mesh(new THREE.CircleGeometry(.105,32),roundelDark);
+   disc.rotation.x=-Math.PI/2;disc.position.set(0,y,z);bodyVisual.add(disc);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,8,32),chrome);
+   ring.rotation.x=-Math.PI/2;ring.position.set(0,y+.004,z);bodyVisual.add(ring);
+   for(let q=0;q<4;q++){
+    const sector=new THREE.Mesh(new THREE.CircleGeometry(.076,12,q*Math.PI/2,Math.PI/2),q%2===0?roundelBlue:roundelWhite);
+    sector.rotation.x=-Math.PI/2;sector.position.set(0,y+.006,z);bodyVisual.add(sector);
+   }
+  };
+  addRoundel(-1.16,.405,true);
+  addRoundel(bodyLength/2-.16,.405,false);
+  // Vertical grille slats make the twin-kidney front unmistakable at gameplay distance.
+  for(const side of [-1,1])for(let slat=0;slat<4;slat++){
+   addDetail(new THREE.BoxGeometry(.022,.19,.018),grilleChrome,[side*.265-.066+slat*.044,-.025, -bodyLength/2-.098]);
+  }
   // Cabin: visible seats, dashboard and steering wheel behind the glazing.
   const cabinDark=material(0x171d20,.78,.08),seatMat=material(0x303a40,.68,.12),seatEdge=material(0x59666b,.5,.18);
   addDetail(new THREE.BoxGeometry(1.48,.12,1.82),cabinDark,[0,.47,style.cabinZ]);
@@ -518,7 +536,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
  }
  cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name});
 }
-[[7,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,i===0?0xb9c0c3:colors[(i-1)%colors.length],i===0?10:(i-1)%10));
+[[4.8,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,i===0?0xb9c0c3:colors[(i-1)%colors.length],i===0?10:(i-1)%10));
 const citySystems=createCitySystems({THREE,scene,player,material});
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
