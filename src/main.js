@@ -363,7 +363,7 @@ function softBoxGeometry(width,height,depth,radius=.05){
 }
 function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
- const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),grilleChrome=material(0xb9c4c5,.24,.82),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
+ const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const bodyWidth=style.body[0],bodyLength=style.body[2];
  const paint=new THREE.MeshPhysicalMaterial({color,roughness:.26,metalness:.38,clearcoat:1,clearcoatRoughness:.16});
   const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.16,metalness:.12,transparent:true,opacity:.52,clearcoat:.9,depthWrite:false,side:THREE.DoubleSide});
@@ -426,13 +426,13 @@ function makeCar(x,z,angle,color,styleIndex=1){
   for(const side of [-1,1]){
    const kidney=addDetail(softBoxGeometry(.48,.27,.075,.09),kidneyMat,[side*.265,-.025,-bodyLength/2-.055]);
    kidney.rotation.y=side*-.035;
-   const surround=addDetail(new THREE.BoxGeometry(.51,.035,.035),grilleChrome,[side*.265,.135,-bodyLength/2-.07]);
+   const surround=addDetail(new THREE.BoxGeometry(.51,.035,.035),chrome,[side*.265,.135,-bodyLength/2-.07]);
    const lower=addDetail(softBoxGeometry(.55,.18,.07,.045),intakeMat,[side*.48,-.205,-bodyLength/2-.045]);
    lower.rotation.y=side*.08;
    const lampHousing=addDetail(softBoxGeometry(.52,.19,.075,.055),carTrimMaterial,[side*.72,.115,-bodyLength/2-.045]);
    const led=addDetail(new THREE.BoxGeometry(.36,.025,.025),lamp,[side*.72,.14,-bodyLength/2-.09]);
    led.material=new THREE.MeshStandardMaterial({color:0xe9f3f5,emissive:0xc9e7ff,emissiveIntensity:.75,roughness:.18});
-   addDetail(new THREE.BoxGeometry(.035,.32,.045),grilleChrome,[side*.265,-.02,-bodyLength/2-.09]);
+   addDetail(new THREE.BoxGeometry(.035,.32,.045),chrome,[side*.265,-.02,-bodyLength/2-.09]);
   }
   addDetail(new THREE.BoxGeometry(1.42,.09,.08),intakeMat,[0,-.22,-bodyLength/2-.045]);
   addDetail(new THREE.BoxGeometry(1.7,.055,.12),carTrimMaterial,[0,-.34,-bodyLength/2+.02]);
@@ -460,7 +460,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
   addRoundel(bodyLength/2-.16,.405,false);
   // Vertical grille slats make the twin-kidney front unmistakable at gameplay distance.
   for(const side of [-1,1])for(let slat=0;slat<4;slat++){
-   addDetail(new THREE.BoxGeometry(.022,.19,.018),grilleChrome,[side*.265-.066+slat*.044,-.025, -bodyLength/2-.098]);
+   addDetail(new THREE.BoxGeometry(.022,.19,.018),chrome,[side*.265-.066+slat*.044,-.025, -bodyLength/2-.098]);
   }
   // Cabin: visible seats, dashboard and steering wheel behind the glazing.
   const cabinDark=material(0x171d20,.78,.08),seatMat=material(0x303a40,.68,.12),seatEdge=material(0x59666b,.5,.18);
