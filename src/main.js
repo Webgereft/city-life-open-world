@@ -580,7 +580,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
   const exhaustDark=new THREE.Mesh(new THREE.CylinderGeometry(.038,.045,.012,16),carTrimMaterial);
   exhaustDark.rotation.x=Math.PI/2;exhaustDark.position.set(side*bodyWidth*.31,-.23,bodyLength/2+.102);bodyVisual.add(exhaustDark);
  }
- const addDetail=
+ const addDetail=(geometry,mat,position)=>{const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(position[0],position[1],position[2]);bodyVisual.add(mesh);return mesh;};
  if(styleIndex===2||styleIndex===6){addDetail(new THREE.BoxGeometry(1.42,.09,.16),carTrimMaterial,[0,.78,bodyLength*.43]);addDetail(new THREE.BoxGeometry(.12,.22,.16),carTrimMaterial,[-.57,.67,bodyLength*.43]);addDetail(new THREE.BoxGeometry(.12,.22,.16),carTrimMaterial,[.57,.67,bodyLength*.43]);}
  if(styleIndex===3||styleIndex===4){for(const side of [-1,1])addDetail(new THREE.BoxGeometry(.07,.1,bodyLength*.64),chrome,[side*(bodyWidth*.36),1.68,0]);}
  if(styleIndex===4){addDetail(new THREE.BoxGeometry(1.52,.12,1.05),carTrimMaterial,[0,.94,1.28]);addDetail(new THREE.BoxGeometry(1.42,.08,.92),material(0x343b3c,.8,.08),[0,.87,1.28]);}
