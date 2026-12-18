@@ -99,6 +99,37 @@ function updateGround(position){
 // Endless tiled road grid: road segments are recycled around the player.
 const roads=Array.from({length:11},(_,i)=>(i-5)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
+// Recycled, instanced lane markings: dashed center divider plus continuous white edge lines.
+const markingMaterial=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.88,metalness:0});
+const verticalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,2.5),markingMaterial,21*90);
+const horizontalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.025,.14),markingMaterial,21*90);
+const verticalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.025,720),markingMaterial,42);
+const horizontalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(720,.025,.12),markingMaterial,42);
+for(const mesh of [verticalDashes,horizontalDashes,verticalEdges,horizontalEdges]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);}
+const markingDummy=new THREE.Object3D();
+function updateRoadMarkings(ix,iz,chunkX,chunkZ){
+ let vn=0,hn=0,en=0;
+ for(let i=0;i<21;i++){
+  const vx=(ix+i-10)*36,vz=(iz+i-10)*36;
+  for(let k=0;k<90;k++){
+   const p=chunkZ-356+k*8,nearIntersection=Math.abs((((p%36)+54)%36)-18);
+   if(nearIntersection<7.5)continue;
+   markingDummy.position.set(vx,.035,p);markingDummy.rotation.set(0,0,0);markingDummy.scale.set(1,1,1);markingDummy.updateMatrix();verticalDashes.setMatrixAt(vn++,markingDummy.matrix);
+  }
+  for(let k=0;k<90;k++){
+   const p=chunkX-356+k*8,nearIntersection=Math.abs((((p%36)+54)%36)-18);
+   if(nearIntersection<7.5)continue;
+   markingDummy.position.set(p,.035,vz);markingDummy.rotation.set(0,0,0);markingDummy.scale.set(1,1,1);markingDummy.updateMatrix();horizontalDashes.setMatrixAt(hn++,markingDummy.matrix);
+  }
+  for(const side of [-1,1]){
+   markingDummy.position.set(vx+side*5.55,.035,chunkZ);markingDummy.updateMatrix();verticalEdges.setMatrixAt(en++,markingDummy.matrix);
+   markingDummy.position.set(chunkX,.035,vz+side*5.55);markingDummy.updateMatrix();horizontalEdges.setMatrixAt((i*2)+(side===1?1:0),markingDummy.matrix);
+  }
+ }
+ verticalDashes.count=vn;horizontalDashes.count=hn;verticalEdges.count=42;horizontalEdges.count=42;
+ for(const mesh of [verticalDashes,horizontalDashes,verticalEdges,horizontalEdges])mesh.instanceMatrix.needsUpdate=true;
+}
+
 for(let i=0;i<21;i++){
  const v={road:block(0,-.04,0,12,.12,720,M.road,false),sideA:block(-7,-.005,0,2,.16,720,M.walk,false),sideB:block(7,-.005,0,2,.16,720,M.walk,false),curbA:block(-8.12,.09,0,.22,.22,720,material(0x858780),false),curbB:block(8.12,.09,0,.22,.22,720,material(0x858780),false)};
  const h={road:block(0,-.04,0,720,.12,12,M.road,false),sideA:block(0,-.005,-7,720,.16,2,M.walk,false),sideB:block(0,-.005,7,720,.16,2,M.walk,false),curbA:block(0,.09,-8.12,720,.22,.22,material(0x858780),false),curbB:block(0,.09,8.12,720,.22,.22,material(0x858780),false)};
@@ -149,6 +180,7 @@ function updateEndlessRoads(position){
   for(const mesh of [h.road,h.sideA,h.sideB,h.curbA,h.curbB])mesh.position.x=chunkX;
   h.road.position.z=vz;h.sideA.position.z=vz-7;h.sideB.position.z=vz+7;h.curbA.position.z=vz-8.12;h.curbB.position.z=vz+8.12;
  }
+ updateRoadMarkings(ix,iz,chunkX,chunkZ);
  updateStreetLamps(position,chunkX,chunkZ,ix,iz);
 }
 // Downtown vehicle workshop and service bay.
@@ -358,8 +390,8 @@ const citySystems=createCitySystems({THREE,scene,player,material});
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,time=8*60,stridePhase=0;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
-function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');say('Back on the street','Find another car or keep exploring.');return}
-let best=null,d=7;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;driving=true;player.visible=false;$('#speed').classList.remove('hidden');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
+function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');$('#touch').classList.remove('driving');say('Back on the street','Find another car or keep exploring.');return}
+let best=null,d=7;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;driving=true;player.visible=false;$('#speed').classList.remove('hidden');$('#touch').classList.add('driving');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
 
 function nearestCar(){let best=null,d=12;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
 function garageOpen(){
