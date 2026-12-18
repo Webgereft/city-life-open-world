@@ -763,4 +763,16 @@ if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent
 const target=driving&&car?car.group.position:player.position,dist=(driving?11.5:8.5)*cameraZoom,orbitYaw=driving&&car?car.group.rotation.y+yaw:yaw,offset=new THREE.Vector3(Math.sin(orbitYaw)*dist*Math.cos(pitch),2.2+Math.sin(pitch)*dist,Math.cos(orbitYaw)*dist*Math.cos(pitch));camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio())});
-camera.position.set(8,6,12);camera.lookAt(0,1,0);setTimeout(()=>{$('#loading').remove();$('#hud').classList.remove('hidden')},650);animate();
+camera.position.set(8,6,12);camera.lookAt(0,1,0);animate();
+// Keep the loading screen visible until the complete prebuilt city scene has
+// compiled its GPU programs and completed its first rendered frames.
+(async()=>{
+ try{
+  if(typeof renderer.compileAsync==='function')await renderer.compileAsync(scene,camera);
+  else renderer.compile(scene,camera);
+  renderer.render(scene,camera);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ }catch(error){console.warn('CITY LIFE preload fallback:',error);}
+ $('#loading')?.remove();
+ $('#hud')?.classList.remove('hidden');
+})();
