@@ -606,7 +606,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
     bar.rotation.x=-a;wheel.add(bar);
    }
   }
-  tire.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};
+  tire.userData.suspension={baseY:0,offset:0,velocity:0,front:wz<0,side:wx};
   wheels.push(tire);
  }
  cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name});
