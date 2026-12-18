@@ -995,7 +995,7 @@ const isFreightTruck=v=>!!(v&&v.styleIndex===13&&v.owned&&v.trailer);
 const freightRouteMeters=destination=>Math.round(Math.abs(destination.x-freightDepotPosition.x)+Math.abs(destination.z-freightDepotPosition.z));
 function freightOpen(){
  if(paused)return;
- if(!freightJob){freightOffer=freightDestinations[freightOfferIndex%freightDestinations.length];const meters=freightRouteMeters(freightOffer);$('#freight-destination').textContent=freightOffer.name;$('#freight-distance').textContent='مسافت مسیر شهری: '+meters.toLocaleString('fa-IR')+' متر';$('#freight-payment').textContent=(meters*5000).toLocaleString('fa-IR')+' تومان';}
+ if(!freightJob){freightOffer=freightDestinations[freightOfferIndex%freightDestinations.length];const meters=freightRouteMeters(freightOffer);$('#freight-destination').textContent=freightOffer.name;$('#freight-distance').textContent='مسافت مسیر شهری: '+meters.toLocaleString('fa-IR')+' متر';$('#freight-payment').textContent=(meters*1000).toLocaleString('fa-IR')+' تومان';}
  else{$('#freight-destination').textContent='سفارش فعال: '+freightJob.destination.name;$('#freight-distance').textContent='به مقصد برو و بار را تحویل بده.';$('#freight-payment').textContent='درآمد: '+freightJob.fare.toLocaleString('fa-IR')+' تومان';}
  $('#freight-status').textContent=freightJob?'یک بار در تریلی داری؛ برای دریافت پول به مقصد مشخص‌شده برو.':'برای دریافت سفارش باید با تریلی خودت رانندگی کنی.';
  $('#freight').classList.remove('hidden');
@@ -1004,7 +1004,7 @@ function freightAccept(){
  if(freightJob){$('#freight-status').textContent='اول سفارش فعلی را تحویل بده.';return;}
  if(!driving||!isFreightTruck(car)){$('#freight-status').textContent='برای گرفتن بار باید تریلی خودت را خریده و سوارش شده باشی.';return;}
  const destination=freightOffer||freightDestinations[0],meters=freightRouteMeters(destination);
- freightJob={destination,meters,fare:meters*5000};
+ freightJob={destination,meters,fare:meters*1000};
  freightMarker=new THREE.Group();
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,9,10),new THREE.MeshBasicMaterial({color:0xffc857,transparent:true,opacity:.48}));
  beam.position.y=5;freightMarker.add(beam);
