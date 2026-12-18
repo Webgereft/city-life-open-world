@@ -1,0 +1,8 @@
+{
+  "appId": "com.webgereft.citylife",
+  "appName": "CITY LIFE",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
