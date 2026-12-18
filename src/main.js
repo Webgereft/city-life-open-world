@@ -422,7 +422,8 @@ const carStyles=[
  {name:'CITY TAXI',body:[2.04,.6,4.12],cabin:[1.66,.75,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
  {name:'ELECTRIC GT',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35},
  {name:'BMW SPORT SEDAN',body:[2.08,.57,4.62],cabin:[1.72,.66,2.12],cabinZ:-.13,roof:[1.68,.105,1.9],roofZ:-.13,hood:[1.82,.12,1.32],hoodZ:-1.48,trunk:[1.78,.11,.62],trunkZ:1.72,wheel:.37},
- {name:'PEYKAN STATION WAGON',body:[2.02,.58,4.62],cabin:[1.68,.76,2.92],cabinZ:.12,roof:[1.64,.12,2.78],roofZ:.12,hood:[1.72,.12,.92],hoodZ:-1.55,trunk:[1.7,.12,.72],trunkZ:1.83,wheel:.34}
+ {name:'PEYKAN STATION WAGON',body:[2.02,.58,4.62],cabin:[1.68,.76,2.92],cabinZ:.12,roof:[1.64,.12,2.78],roofZ:.12,hood:[1.72,.12,.92],hoodZ:-1.55,trunk:[1.7,.12,.72],trunkZ:1.83,wheel:.34},
+ {name:'CITY TRANSIT BUS',body:[2.48,.92,8.4],cabin:[2.22,1.42,6.65],cabinZ:.05,roof:[2.18,.13,6.35],roofZ:.05,hood:[2.25,.18,1.05],hoodZ:-3.45,trunk:[2.25,.16,.42],trunkZ:3.85,wheel:.49}
 ];
 function softBoxGeometry(width,height,depth,radius=.05){
  const w=width/2,h=height/2,r=Math.min(radius,width*.22,height*.22);
@@ -615,8 +616,22 @@ function makeCar(x,z,angle,color,styleIndex=1){
   addDetail(new THREE.BoxGeometry(.62,.13,.025),material(0xe4e7e5,.48,.12),[0,-.13,-bodyLength/2-.095]);
   addDetail(new THREE.BoxGeometry(.62,.13,.025),material(0xe4e7e5,.48,.12),[0,-.13,bodyLength/2+.095]);
  } 
+ if(styleIndex===12){
+  const busGlass=new THREE.MeshPhysicalMaterial({color:0x263e48,roughness:.16,metalness:.18,transparent:true,opacity:.88,clearcoat:1});
+  for(const side of [-1,1]){
+   for(let wi=0;wi<6;wi++){const win=new THREE.Mesh(new THREE.BoxGeometry(.035,.78,.88),busGlass);win.position.set(side*1.12,.91,-2.55+wi*1.02);bodyVisual.add(win);}
+   const lower=new THREE.Mesh(new THREE.BoxGeometry(.045,.34,5.9),paint);lower.position.set(side*1.17,.23,.05);bodyVisual.add(lower);
+   const door=new THREE.Mesh(new THREE.BoxGeometry(.05,1.28,.82),carTrimMaterial);door.position.set(side*1.19,.66,2.62);bodyVisual.add(door);
+   const doorGlass=new THREE.Mesh(new THREE.BoxGeometry(.055,.64,.65),busGlass);doorGlass.position.set(side*1.22,1.03,2.62);bodyVisual.add(doorGlass);
+   for(const wz of [-2.8,2.8]){const arch=new THREE.Mesh(new THREE.TorusGeometry(.57,.055,8,28,Math.PI),carTrimMaterial);arch.position.set(side*1.13,.37,wz);arch.rotation.y=side*Math.PI/2;bodyVisual.add(arch);}
+  }
+  const destinationBoard=new THREE.Mesh(new THREE.BoxGeometry(1.05,.22,.035),material(0x172327,.6));destinationBoard.position.set(0,1.66,-4.18);bodyVisual.add(destinationBoard);
+  const busFront=new THREE.Mesh(new THREE.BoxGeometry(1.95,.82,.055),busGlass);busFront.position.set(0,1.13,-4.205);bodyVisual.add(busFront);
+  const rearWindow=new THREE.Mesh(new THREE.BoxGeometry(1.9,.75,.05),busGlass);rearWindow.position.set(0,1.13,4.205);bodyVisual.add(rearWindow);
+  const roofSign=new THREE.Mesh(new THREE.BoxGeometry(1.25,.18,.55),material(0xe4c64f,.4,.18));roofSign.position.set(0,1.62,-.1);bodyVisual.add(roofSign);
+ }
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
- const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
+ const wheels=[];for(const wx of [-bodyWidth*.48,bodyWidth*.48])for(const wz of [-bodyLength*.34,bodyLength*.34]){
   const wheelRadius=style.wheel,wheel=new THREE.Group();
   wheel.position.set(wx,.38,wz);g.add(wheel);
   const tireMat=material(0x171b1e,.94,.02);
@@ -646,11 +661,13 @@ function makeCar(x,z,angle,color,styleIndex=1){
   tire.userData.suspension={baseY:0,offset:0,velocity:0,front:wz<0,side:wx};
   wheels.push(tire);
  }
- cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name});
+ const vehicle={group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name,styleIndex,owned:false};cars.push(vehicle);return vehicle;
 }
 [[4.8,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,i===0?0xb9c0c3:colors[(i-1)%colors.length],i===0?10:(i-1)%10));
+cars[0].owned=true;
  const showroomX=[-136.5,-132.3,-128.1,-123.9,-119.7,-115.5];
  for(let style=0;style<12;style++){const row=style<6?0:1,col=style%6;makeCar(showroomX[col],row===0?9.5:26.5,row===0?0:Math.PI,style===11?0xe8d99a:colors[style%colors.length],style);}
+makeCar(-108.5,18,0,0xe6c85b,12);
 const citySystems=createCitySystems({THREE,scene,player,material});
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
@@ -660,7 +677,7 @@ function refreshWallet(){const el=$('#wallet-value');if(el)el.textContent=Math.f
 refreshWallet();
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;yaw=car.group.rotation.y+yaw;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');$('#touch').classList.remove('driving');say('Back on the street','Find another car or keep exploring.');return}
-let best=null,d=7;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;yaw=0;driving=true;player.visible=false;$('#speed').classList.remove('hidden');$('#touch').classList.add('driving');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
+let best=null,d=7;for(const c of cars){if(!c.owned)continue;const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;yaw=0;driving=true;player.visible=false;$('#speed').classList.remove('hidden');$('#touch').classList.add('driving');say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
 
 function nearestCar(){let best=null,d=12;for(const c of cars){const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
 function garageOpen(){
@@ -683,6 +700,12 @@ function upgradeCar(type){
  $('#engine-level').textContent=garageCar.upgrades.engine+'/3';$('#grip-level').textContent=garageCar.upgrades.grip+'/3';
  $('#garage-status').textContent=type==='engine'?'Engine tuned. Acceleration improved.':'Tires upgraded. Better cornering grip.';
 }
+function openDealer(){if(paused)return;$('#dealer').classList.remove('hidden');$('#dealer-status').textContent='Choose a vehicle. Prices are fixed.';}
+function closeDealer(){$('#dealer').classList.add('hidden');}
+function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-status').textContent='Not enough money. You need '+(price-wallet).toLocaleString('en-US')+' T more.';return;}wallet-=price;refreshWallet();try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}const spawn=(driving&&car?car.group.position:player.position).clone();const purchased=makeCar(spawn.x+Math.sin(yaw)*5,spawn.z+Math.cos(yaw)*5,yaw,color,styleIndex);purchased.owned=true;$('#dealer-status').textContent=purchased.styleName+' purchased for '+price.toLocaleString('en-US')+' T. It is parked beside you.';say('Vehicle purchased','Walk to your new vehicle and press E to drive.');}
+$('#dealer-action')?.addEventListener('click',openDealer);$('#dealer-close')?.addEventListener('click',closeDealer);
+$('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c));
+$('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0xe6c85b));
 $('#taxi-action')?.addEventListener('click',()=>{
  if(!driving||!car)return;
  if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount();$('#taxi-status').textContent='Passenger aboard · '+count+'/4 seats · Follow the gold marker.';say('Passenger picked up','Drive to the gold destination marker. Fare: 50 T per metre.');}
@@ -727,6 +750,11 @@ else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys
 citySystems.update(dt,driving?car:null);
 const taxiEarned=citySystems.consumeTaxiEarnings();if(taxiEarned>0){wallet+=taxiEarned;try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}refreshWallet();$('#taxi-status').textContent='Passenger dropped off · +'+taxiEarned.toLocaleString('en-US')+' T';say('Fare received','+'+taxiEarned.toLocaleString('en-US')+' T added to your wallet.');}
 const taxiReady=driving&&car&&citySystems.getTaxiOffer(car);
+const taxiInfo=citySystems.getTaxiInfo();
+const taxiRoute=$('#taxi-route');if(taxiRoute){taxiRoute.textContent=taxiInfo.length?taxiInfo.map((p,i)=>`DESTINATION ${i+1}: X ${Math.round(p.x)} · Z ${Math.round(p.z)} | ${Math.round(p.distance).toLocaleString('en-US')} m · FARE ${p.fare.toLocaleString('en-US')} T`).join(' • '):'No active passenger destination';}
+const mapLocation=$('#map-location');if(mapLocation){const p=driving&&car?car.group.position:player.position;mapLocation.textContent=`YOUR POSITION  X ${p.x.toFixed(1)} / Z ${p.z.toFixed(1)}`;}
+const nearDealer=Math.hypot((driving&&car?car.group.position.x:player.position.x)+126,(driving&&car?car.group.position.z:player.position.z)-18)<24;
+$('#dealer-action')?.classList.toggle('hidden',!nearDealer);
 $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
 if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/4';
 if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/4 · Gold marker = destination';
