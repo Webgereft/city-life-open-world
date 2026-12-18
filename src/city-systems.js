@@ -52,7 +52,7 @@ export function createCitySystems({scene,player,material}) {
   const shoeMats=[0x202428,0x4b4038,0x34383b,0x77736b].map(c=>material(c,.86));
   const hairMats=[0x29231f,0x4a3428,0x77716b,0x17191b,0x9a7957].map(c=>material(c,.98));
   const accentMats=[0xc4b9a2,0x263e50,0x8b4e43,0x566d61].map(c=>material(c,.88));
-  const taxiStandPoints=[[9.2,-360],[-9.2,-216],[216,9.2],[-216,-9.2],[9.2,360],[-9.2,216]];
+  const taxiStandPoints=[[9.2,-468],[-9.2,-396],[216,9.2],[-216,-9.2],[9.2,360],[-9.2,288],[360,9.2],[-360,-9.2],[9.2,144],[-9.2,-72],[72,9.2],[-144,-9.2]];
   let taxiStandIndex=0;
   const taxiSignMat=new THREE.MeshStandardMaterial({color:0xd6ff55,roughness:.48,metalness:.08,emissive:0x344512,emissiveIntensity:.28});
   const taxiSignDark=material(0x26343a,.75);
@@ -101,7 +101,7 @@ export function createCitySystems({scene,player,material}) {
     }
     const axis=i%2,lane=(i%4<2?-1:1)*9.2,start=-165+Math.floor(i/2)*30;
     person.position.set(axis?start:lane,0,axis?lane:start);scene.add(person);
-    const taxiEligible=[2,6,10,14,18,22].includes(i);
+    const taxiEligible=i%2===1;
     if(taxiEligible){
       const stand=taxiStandPoints[taxiStandIndex++];person.position.set(stand[0],0,stand[1]);
       const sign=new THREE.Group();sign.position.set(stand[0]+(stand[0]>0?2.1:-2.1),0,stand[1]);scene.add(sign);
@@ -358,7 +358,7 @@ export function createCitySystems({scene,player,material}) {
         if(Math.hypot(controlled.position.x-passenger.destination.x,controlled.position.z-passenger.destination.z)<6){
           taxiEarnings+=passenger.fare;
           passenger.ring.removeFromParent();passenger.beam.removeFromParent();
-          passenger.npc.group.position.set(passenger.destination.x,0,passenger.destination.z);passenger.npc.group.visible=true;passenger.npc.taxiEligible=false;passenger.npc.panicUntil=0;
+          passenger.npc.group.position.set(passenger.destination.x,0,passenger.destination.z);passenger.npc.group.visible=true;passenger.npc.taxiEligible=true;passenger.npc.panicUntil=0;
           taxiPassengers.splice(i,1);
         }
       }
