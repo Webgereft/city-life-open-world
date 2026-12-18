@@ -327,6 +327,71 @@ function addCapitalLandmark(kind,cx,cz){
  }
 }
 const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'},{gx:-5,gz:-4,kind:'supertall'},{gx:5,gz:-4,kind:'milad'},{gx:-5,gz:4,kind:'azadi'}];
+
+const commercialCells=[
+ {gx:4,gz:2,shops:[['MARKET','#f2c14e',0xb7a58d],['CAFE','#d88d68',0x9d8b7b],['BAKERY','#e6bd76',0xc2aa8b]]},
+ {gx:6,gz:5,shops:[['PHARMACY','#58c9a5',0xa8b9b0],['ELECTRO','#65b6e8',0x879ca5],['FASHION','#e58cb4',0xb8a6a0]]},
+ {gx:-7,gz:6,shops:[['CITY BANK','#e0bd62',0x9d9b8c],['BOOKS','#d4a36a',0xb4a38c],['COFFEE','#c58a63',0x8e8980]]},
+ {gx:8,gz:-7,shops:[['RESTAURANT','#e28b54',0xb39a84],['MARKET','#e8c35d',0xb4a48b],['FLOWERS','#76bd82',0xb6b2a0]]},
+ {gx:-9,gz:-5,shops:[['CINEMA','#9b8be0',0x777e8d],['SPORTS','#71b9b0',0x9da69f],['MOBILE','#72a9e3',0x9aa9ad]]},
+ {gx:10,gz:9,shops:[['HOTEL','#d7bd85',0xb8aa98],['JEWELRY','#d6b85d',0xaaa18f],['GROCERY','#8cc477',0xb3aa92]]}
+];
+const shopTrimMat=material(0x303b40,.55,.3),shopAwningMats=[material(0xf0eee4,.78),material(0xb94f42,.76),material(0x345d72,.72),material(0xd0a74d,.68,.12)];
+const shopFloorMat=material(0x62696a,.94),shopFrameMat=material(0x26343a,.58,.28),shopShelfMat=material(0x765b43,.82);
+const shopSignMaterials=new Map();
+function makeShopSign(label,accent){
+ const key=label+'-'+accent;if(shopSignMaterials.has(key))return shopSignMaterials.get(key);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#17252b';ctx.fillRect(0,0,512,128);
+ ctx.fillStyle=accent;ctx.fillRect(8,8,496,112);ctx.fillStyle='#17252b';ctx.fillRect(15,15,482,98);
+ ctx.fillStyle=accent;ctx.font='900 48px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor=accent;ctx.shadowBlur=12;ctx.fillText(label,256,65);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const mat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});shopSignMaterials.set(key,mat);return mat;
+}
+function addCommercialBlock(cx,cz,shops){
+ block(cx,.055,cz+1.5,31,.11,17,shopFloorMat,false);
+ for(let i=0;i<3;i++){
+  const [label,accent,facadeColor]=shops[i],x=cx+(i-1)*9.45,z=cz+1.6,w=8.65,d=8.4,h=7.6,front=z-d/2;
+  const facade=material(facadeColor,.88,.035);
+  block(x,h/2,z,w,h,d,facade,!mobileGraphics);worldCollision.addBox(x,z,w,d);
+  block(x,h-.16,z,w+.22,.32,d+.22,shopTrimMat,false);
+  block(x,.32,z,w+.12,.64,d+.12,shopTrimMat,false);
+  block(x-1.42,2.75,front-.075,2.75,2.85,.13,glass,false);
+  block(x+1.42,2.75,front-.075,2.75,2.85,.13,glass,false);
+  block(x,2.05,front-.105,1.25,4.1,.16,shopFrameMat,false);
+  block(x,2.12,front-.2,1.02,3.55,.055,glass,false);
+  block(x+.38,2.05,front-.245,.07,.07,.035,shopAwningMats[3],false);
+  for(const side of [-1,1]){
+   block(x+side*2.83,2.75,front-.16,.12,3.05,.2,shopFrameMat,false);
+   block(x+side*2.83,4.28,front-.17,.12,.1,.22,shopFrameMat,false);
+   block(x+side*2.83,1.2,front-.16,.12,.1,.22,shopFrameMat,false);
+   const lamp=block(x+side*3.55,5.25,front-.22,.22,.38,.16,material(0xffdf9a,.35,.08),false);
+   lamp.material.emissive=new THREE.Color(0xffb95e);lamp.material.emissiveIntensity=.65;
+  }
+  for(let stripe=0;stripe<8;stripe++){
+   const awn=block(x-3.35+stripe*.96,4.42,front-.62,.96,.16,1.15,shopAwningMats[stripe%2===0?0:1],false);
+   awn.rotation.x=-.08;
+  }
+  block(x,5.78,front-.17,8.05,1.18,.32,shopTrimMat,false);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.72,.88),makeShopSign(label,accent));sign.position.set(x,5.78,front-.345);sign.rotation.y=Math.PI;scene.add(sign);
+  for(const side of [-1,1]){
+   block(x+side*2.02,1.35,front+1.05,1.2,.16,1.5,shopShelfMat,false);
+   for(let p=0;p<3;p++){
+    const product=block(x+side*(1.72+p*.3),1.72+(p%2)*.22,front+.98,.22,.52,.28,material([0xc78b55,0x6a9c9b,0xd5c36f][p],.72),false);
+    product.rotation.y=(p-1)*.12;
+   }
+  }
+  block(x,7.88,z,8.9,.38,8.65,shopTrimMat,false);
+  for(const side of [-1,1]){
+   block(x+side*2.45,8.18,z+.8,1.05,.34,1.2,material(0x69777a,.78,.18),false);
+   block(x+side*2.45,8.38,z+.8,.78,.08,.92,shopFrameMat,false);
+  }
+ }
+ for(const side of [-1,1]){
+  block(cx+side*15,.28,cz-3.6,2.1,.56,1.8,material(0x555f54,.95),false);
+  const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,mobileGraphics?0:1),material(0x47754f,.98));shrub.position.set(cx+side*15,.92,cz-3.6);scene.add(shrub);
+ }
+}
 for(let gx=-14;gx<=13;gx++)for(let gz=-14;gz<=13;gz++){
  const cx=gx*36+18,cz=gz*36+18;
  if(gx===-4&&gz===0){
@@ -341,6 +406,7 @@ for(let gx=-14;gx<=13;gx++)for(let gz=-14;gz<=13;gz++){
  }
  if(gx===-1&&gz===0)continue;
  const landmark=capitalLandmarks.find(v=>v.gx===gx&&v.gz===gz);if(landmark){addCapitalLandmark(landmark.kind,cx,cz);continue;}
+ const commercial=commercialCells.find(v=>v.gx===gx&&v.gz===gz);if(commercial){addCommercialBlock(cx,cz,commercial.shops);continue;}
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*14.4,cz+(rnd()-.5)*14.4);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
