@@ -1,82 +1,132 @@
-// Lightweight, fixed-step vehicle dynamics for the browser.
+// Fixed-step vehicle dynamics with load transfer, combined tire grip and stable steering.
 import * as THREE from 'three';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const damp=(current,target,rate,dt)=>current+(target-current)*(1-Math.exp(-rate*dt));
 
 export function createVehiclePhysics(){
-  return {speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,verticalVelocity:0,accumulator:0,longitudinalAccel:0,lateralAccel:0};
+  return {
+    speed:0,lateralSpeed:0,yawRate:0,steerAngle:0,
+    verticalVelocity:0,accumulator:0,longitudinalAccel:0,lateralAccel:0,
+    engineRpm:900,gear:1,slipAngle:0,tractionCut:0,
+    suspensionTravel:0,brakeTemperature:0
+  };
 }
 
-function integrateVehicle(car, input, dt){
+function integrateVehicle(car,input,dt){
   const p=car.physics||(car.physics=createVehiclePhysics());
   const g=car.group;
-  const mass=1320, engineForce=6100*(1+(p.engineLevel||0)*.16)*(1-(car.damage||0)*.42), brakeForce=11800, rolling=105, aero=0.39;
-  const wheelbase=2.62, maxSteer=.5, gravity=9.81, tireGrip=1.06*(1+(p.gripLevel||0)*.14)*(1-(car.damage||0)*.3);
-  const throttle=clamp(input.throttle,-1,1);
-  const steer=clamp(input.steer,-1,1);
+  const isBus=car.styleIndex===12;
+  const mass=isBus?9800:1420;
+  const engineForce=(isBus?24500:7900)*(1+(p.engineLevel||0)*.13)*(1-(car.damage||0)*.34);
+  const brakeForce=(isBus?52000:17800);
+  const wheelbase=isBus?5.8:2.72;
+  const gravity=9.81;
+  const baseGrip=(isBus?.82:1.12)*(1+(p.gripLevel||0)*.11)*(1-(car.damage||0)*.22);
+  const maxSpeed=isBus?31:49;
+  const throttle=clamp(input.throttle||0,-1,1);
+  const steer=clamp(input.steer||0,-1,1);
   const handbrake=!!input.handbrake;
-  const yaw=g.rotation.y;
-  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-
-  // Steering response fades with speed to avoid unrealistic high-speed lock.
   const speedAbs=Math.abs(p.speed);
   const previousSpeed=p.speed;
-  const steerLimit=maxSteer/(1+speedAbs*.035);
-  const targetSteer=steer*steerLimit;
-  p.steerAngle=THREE.MathUtils.damp(p.steerAngle,targetSteer,7,dt);
+  const yaw=g.rotation.y;
 
-  let drive=throttle*engineForce*(input.boost?1.32:1);
-  if(Math.abs(throttle)<.01)drive-=Math.sign(p.speed)*rolling;
+  // Speed-sensitive steering with realistic steering-wheel return.
+  const steerReduction=1/(1+speedAbs*(isBus?.052:.032));
+  const maxSteer=(isBus?.36:.56)*steerReduction;
+  const targetSteer=steer*maxSteer;
+  p.steerAngle=damp(p.steerAngle,targetSteer,steer===0?10:6.5,dt);
+
+  // Engine braking, rolling resistance and aerodynamic drag.
+  const rolling=mass*gravity*(isBus?.012:.014);
+  const aero=(isBus?1.25:.48);
+  let drive=throttle*engineForce*(input.boost&&!isBus?1.18:1);
+  if(Math.abs(throttle)<.015)drive-=Math.sign(p.speed)*rolling;
   drive-=aero*p.speed*Math.abs(p.speed);
-  if(Math.abs(p.speed)>.05&&Math.sign(throttle)!==Math.sign(p.speed)&&Math.abs(throttle)>.05){
-    drive-=Math.sign(p.speed)*brakeForce*Math.abs(throttle);
-  }
-  const longitudinalGrip=mass*gravity*tireGrip;
-  drive=clamp(drive,-longitudinalGrip,longitudinalGrip);
+
+  // Brake pedal and direction changes are treated as braking before reverse drive.
+  const opposite=throttle!==0&&Math.sign(throttle)!==Math.sign(p.speed)&&speedAbs>.7;
+  if(opposite)drive-=Math.sign(p.speed)*brakeForce*Math.abs(throttle);
+  const serviceBrake=clamp(input.brake||0,0,1);
+  if(serviceBrake>0)drive-=Math.sign(p.speed)*brakeForce*serviceBrake;
+  const maxLongForce=mass*gravity*baseGrip;
+  drive=clamp(drive,-maxLongForce,maxLongForce);
+
+  // Longitudinal load transfer changes available tire grip at each axle.
+  p.longitudinalAccel=drive/mass;
+  const loadTransfer=clamp(p.longitudinalAccel/(gravity*(isBus?2.5:2.25)),-.22,.22);
+  const frontLoad=clamp(.56-loadTransfer,.34,.72);
+  const rearLoad=1-frontLoad;
+  const handbrakeGrip=handbrake?.48:1;
+  const rearGrip=baseGrip*(handbrake?handbrakeGrip:1);
+  const frontGrip=baseGrip*(1.02);
+
+  // Combined-slip friction circle prevents tires producing unlimited cornering and drive force.
+  const requestedLong=Math.abs(drive)/(mass*gravity);
+  const longitudinalUse=clamp(requestedLong/baseGrip,0,.96);
+  const lateralCapacity=gravity*baseGrip*Math.sqrt(Math.max(.04,1-longitudinalUse*longitudinalUse));
+  const speedForGrip=Math.max(0.5,speedAbs);
+  const desiredYawRate=(p.speed/wheelbase)*Math.tan(p.steerAngle);
+  const understeer=1+speedAbs*speedAbs*(isBus?.0015:.00072);
+  const stableYaw=desiredYawRate/understeer;
+  const maxYaw=(isBus?.62:1.85)*clamp(lateralCapacity/gravity,.25,1.1);
+  const yawTarget=clamp(stableYaw,-maxYaw,maxYaw);
+
+  // Tire lateral force relaxes slip progressively; handbrake releases rear grip for controlled slides.
+  const lateralDemand=(p.speed*p.yawRate-p.lateralSpeed)*(isBus?2.6:4.8);
+  const lateralForce=clamp(lateralDemand,-lateralCapacity*handbrakeGrip,lateralCapacity*handbrakeGrip);
+  p.lateralAccel=lateralForce;
+  p.lateralSpeed+=lateralForce*dt;
+  p.lateralSpeed*=Math.exp(-(handbrake?1.1:(isBus?3.8:6.8))*dt);
+  p.slipAngle=Math.atan2(p.lateralSpeed,Math.max(.5,speedAbs));
+
+  // Yaw inertia and tire-force authority prevent instant rotation at low speed.
+  const yawAuthority=clamp(speedAbs/(isBus?3.5:2.2),0,1);
+  const yawRateTarget=yawTarget*yawAuthority;
+  p.yawRate=damp(p.yawRate,yawRateTarget,(isBus?2.8:4.5)+(lateralCapacity*.12),dt);
+  if(speedAbs<.12){p.yawRate*=Math.exp(-7*dt);p.lateralSpeed*=Math.exp(-5*dt);}
+
+  const oldSpeed=p.speed;
   p.speed+=drive/mass*dt;
-  p.speed=clamp(p.speed,-11,input.boost?46:39);
-  if(Math.abs(p.speed)<.045&&Math.abs(throttle)<.01)p.speed=0;
+  p.speed=clamp(p.speed,-(isBus?8:13),maxSpeed);
+  if(Math.abs(p.speed)<.035&&Math.abs(throttle)<.02&&serviceBrake===0)p.speed=0;
+  p.longitudinalAccel=(p.speed-oldSpeed)/dt;
 
-  const grip=handbrake?.42:1;
-  const longitudinalUse=clamp(Math.abs(drive)/(mass*gravity*tireGrip),0,.96);
-  const lateralLimit=gravity*tireGrip*Math.sqrt(1-longitudinalUse*longitudinalUse)*grip;
-  const lateralAcceleration=clamp(p.speed*p.yawRate-p.lateralSpeed*(handbrake?1.9:8.6),-lateralLimit,lateralLimit);
-  p.lateralSpeed+=lateralAcceleration*dt;
-  p.longitudinalAccel=(p.speed-previousSpeed)/dt;
-  p.lateralAccel=lateralAcceleration;
-  if(Math.abs(p.lateralSpeed)<.025)p.lateralSpeed=0;
-
-  // Bicycle-model yaw response, with a small yaw inertia for smoother transitions.
-  const desiredYawRate=clamp((Math.abs(p.speed)/wheelbase)*Math.tan(p.steerAngle)*Math.sign(p.speed||1),-1.65,1.65);
-  const yawResponse=1-Math.exp(-6.2*dt);
-  p.yawRate+=(desiredYawRate-p.yawRate)*yawResponse;
-  if(Math.abs(p.speed)<.15)p.yawRate*=Math.exp(-8*dt);
   g.rotation.y+=p.yawRate*dt;
-
   const f=new THREE.Vector3(-Math.sin(g.rotation.y),0,-Math.cos(g.rotation.y));
   const r=new THREE.Vector3(Math.cos(g.rotation.y),0,-Math.sin(g.rotation.y));
   const velocity=f.multiplyScalar(p.speed).add(r.multiplyScalar(p.lateralSpeed));
   g.position.addScaledVector(velocity,dt);
 
-  car.speed=p.speed;
+  // Engine RPM and automatic gear changes provide smooth power delivery feedback.
+  const normalized=clamp(speedAbs/maxSpeed,0,1);
+  p.gear=isBus?Math.max(1,Math.min(6,1+Math.floor(normalized*5))):Math.max(1,Math.min(7,1+Math.floor(normalized*6)));
+  p.engineRpm=damp(p.engineRpm,900+normalized*5600+(Math.abs(throttle)>.1?700:0),5,dt);
+  p.tractionCut=damp(p.tractionCut,requestedLong>baseGrip?.35:0,8,dt);
+  p.brakeTemperature=damp(p.brakeTemperature,clamp(serviceBrake*speedAbs*.75,0,100),1.6,dt);
+
   if(car.bodyVisual){
-    const pitch=clamp(p.longitudinalAccel/9.81*.055,-.075,.075);
-    const roll=clamp(-p.lateralAccel/9.81*.065,-.085,.085);
-    car.bodyVisual.rotation.x=THREE.MathUtils.damp(car.bodyVisual.rotation.x,pitch,7,dt);
-    car.bodyVisual.rotation.z=THREE.MathUtils.damp(car.bodyVisual.rotation.z,roll,8,dt);
+    const pitch=clamp(-p.longitudinalAccel/gravity*(isBus?.035:.052),-.11,.11);
+    const roll=clamp(-p.lateralAccel/gravity*(isBus?.045:.072),-.13,.13);
+    car.bodyVisual.rotation.x=damp(car.bodyVisual.rotation.x,pitch,5.5,dt);
+    car.bodyVisual.rotation.z=damp(car.bodyVisual.rotation.z,roll,6.5,dt);
   }
   if(car.wheels)car.wheels.forEach((w,i)=>{
-    w.rotation.x+=p.speed*dt*1.7;
-    if(i<2)w.rotation.y=p.steerAngle*.55;
-    const s=w.userData.suspension;
-    if(s){const target=clamp(-p.longitudinalAccel*(s.front?-1:1)*.0032+p.lateralAccel*s.side*.0028,-.12,.12);const spring=(target-s.offset)*132-s.velocity*17;s.velocity+=spring*dt;s.offset+=s.velocity*dt;w.position.y=s.baseY+s.offset;}
+    w.rotation.x+=p.speed*dt/(isBus?.52:.34);
+    if(i<2)w.rotation.y=p.steerAngle*.72;
+    const sus=w.userData.suspension;
+    if(sus){
+      const target=clamp(-p.longitudinalAccel*(sus.front?-1:1)*.0038+p.lateralAccel*sus.side*.0032,-.16,.16);
+      const spring=(target-sus.offset)*145-sus.velocity*19;
+      sus.velocity+=spring*dt;sus.offset+=sus.velocity*dt;w.position.y=sus.baseY+sus.offset;
+    }
   });
 }
 
 export function stepVehicle(car,input,dt){
   const p=car.physics||(car.physics=createVehiclePhysics());
-  p.accumulator+=Math.min(dt,.05);
-  const fixed=1/120; let steps=0;
-  while(p.accumulator>=fixed&&steps<8){integrateVehicle(car,input,fixed);p.accumulator-=fixed;steps++;}
+  p.accumulator+=Math.min(Math.max(dt,0),.05);
+  const fixed=1/120;let steps=0;
+  while(p.accumulator>=fixed&&steps<12){integrateVehicle(car,input,fixed);p.accumulator-=fixed;steps++;}
+  if(steps===12)p.accumulator=0;
 }
