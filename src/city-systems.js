@@ -225,7 +225,15 @@ export function createCitySystems({scene,player,material}) {
       const step=p.dir*p.speed*dt;
       if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>185)p.dir=-1;if(p.group.position.x< -185)p.dir=1;}
       else{p.group.position.z+=step;if(p.group.position.z>185)p.dir=-1;if(p.group.position.z< -185)p.dir=1;}
-      const gait=Math.sin(p.phase)*.42;p.legs[0].rotation.x=gait;p.legs[1].rotation.x=-gait;p.arms.forEach(a=>a.arm.rotation.x=-a.side*gait*.72);p.torso.position.y=.84+Math.abs(Math.sin(p.phase*2))*.018;p.head.rotation.z=Math.sin(p.phase)*.018;
+      const gait=Math.sin(p.phase)*.42;
+      p.legs[0].rotation.x=gait;p.legs[1].rotation.x=-gait;
+      p.legs.forEach((leg,i)=>{leg.rotation.z=Math.sin(p.phase+(i?Math.PI:0))*.025;});
+      p.arms.forEach(a=>{a.arm.rotation.x=-a.side*gait*.72;a.arm.rotation.z=a.side*.035;});
+      p.torso.position.y=.84+Math.abs(Math.sin(p.phase*2))*.018;
+      p.torso.rotation.z=Math.sin(p.phase)*.012;
+      p.head.rotation.z=Math.sin(p.phase)*.018;
+      p.head.rotation.y=Math.sin(p.phase*.43+p.lookPhase)*.12;
+      p.group.rotation.y=p.axis===0?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?Math.PI:0);
     }
     const pos=controlled?controlled.position:player.position;
     if(objectiveIndex<objectives.length){
