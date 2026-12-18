@@ -392,6 +392,37 @@ function addCommercialBlock(cx,cz,shops){
   const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,mobileGraphics?0:1),material(0x47754f,.98));shrub.position.set(cx+side*15,.92,cz-3.6);scene.add(shrub);
  }
 }
+function addRealEstateOffice(cx,cz){
+ const stone=material(0xb9b5a8,.78,.08),frame=material(0x263840,.48,.42),gold=material(0xc9a45b,.35,.55),floor=material(0x777d7a,.92);
+ block(cx,.06,cz,19,.12,17,floor,false);
+ block(cx,3.8,cz+7.1,17,7.6,.5,stone,!mobileGraphics);
+ block(cx-8.25,3.8,cz,.5,7.6,14.2,stone,!mobileGraphics);
+ block(cx+8.25,3.8,cz,.5,7.6,14.2,stone,!mobileGraphics);
+ block(cx-3.5,3.8,cz-7.1,10,.5,.5,stone,!mobileGraphics);
+ block(cx+3.5,3.8,cz-7.1,10,.5,.5,stone,!mobileGraphics);
+ block(cx,7.65,cz,18,.5,16,frame,false);
+ block(cx,7.95,cz,16.8,.14,15,stone,false);
+ block(cx-5.8,2.9,cz-7.43,4.2,3.8,.12,glass,false);
+ block(cx+5.8,2.9,cz-7.43,4.2,3.8,.12,glass,false);
+ for(const x of [cx-8,cx-3.7,cx+3.7,cx+8])block(x,3.8,cz-7.5,.16,7.2,.22,frame,false);
+ block(cx,5.55,cz-7.62,8.2,1.15,.42,frame,false);
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.8,.82),makeShopSign('CITY REAL ESTATE','#e2bd68'));
+ sign.position.set(cx,5.55,cz-7.86);sign.rotation.y=Math.PI;scene.add(sign);
+ block(cx,2.1,cz-7.35,2.15,4.2,.16,frame,false);
+ block(cx,2.15,cz-7.47,1.82,3.85,.055,glass,false);
+ block(cx+.58,2.1,cz-7.55,.08,.08,.035,gold,false);
+ block(cx,1.0,cz-1.6,5.4,1.2,1.5,frame,false);
+ block(cx,1.66,cz-1.6,5.55,.14,1.58,gold,false);
+ block(cx-3.5,1.25,cz+1.6,1.7,2.5,1.7,material(0xe4dfd1,.8),false);
+ block(cx+3.5,1.25,cz+1.6,1.7,2.5,1.7,material(0x9caeb2,.35,.28),false);
+ const tower=new THREE.Mesh(new THREE.BoxGeometry(1.15,3.6,1.05),landmarkGlass);tower.position.set(cx+3.5,4.3,cz+1.6);scene.add(tower);
+ block(cx,4.05,cz+7.38,16,.22,.3,gold,false);
+ worldCollision.addBox(cx-8.25,cz,.5,14.2);
+ worldCollision.addBox(cx+8.25,cz,.5,14.2);
+ worldCollision.addBox(cx,cz+7.1,17,.5);
+ worldCollision.addBox(cx-6.0,cz-7.1,5,.5);
+ worldCollision.addBox(cx+6.0,cz-7.1,5,.5);
+}
 for(let gx=-14;gx<=13;gx++)for(let gz=-14;gz<=13;gz++){
  const cx=gx*36+18,cz=gz*36+18;
  if(gx===-4&&gz===0){
@@ -407,6 +438,7 @@ for(let gx=-14;gx<=13;gx++)for(let gz=-14;gz<=13;gz++){
  if(gx===-1&&gz===0)continue;
  const landmark=capitalLandmarks.find(v=>v.gx===gx&&v.gz===gz);if(landmark){addCapitalLandmark(landmark.kind,cx,cz);continue;}
  const commercial=commercialCells.find(v=>v.gx===gx&&v.gz===gz);if(commercial){addCommercialBlock(cx,cz,commercial.shops);continue;}
+ if(gx===-11&&gz===8){addRealEstateOffice(cx,cz);continue;}
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*14.4,cz+(rnd()-.5)*14.4);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
@@ -889,6 +921,67 @@ const citySystems=createCitySystems({THREE,scene,player,material});
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 let wallet=100000;try{const saved=Number(localStorage.getItem('city-life-wallet'));if(Number.isFinite(saved)&&saved>=0)wallet=saved;}catch{}
+const PROPERTY_KEY='city-life-properties';
+let propertyState={houses:0,tower:false,company:false,rentHouseUntil:0,rentTowerUntil:0};
+try{const saved=JSON.parse(localStorage.getItem(PROPERTY_KEY)||'null');if(saved&&typeof saved==='object')propertyState={...propertyState,...saved};}catch{}
+let propertyIncomeAccumulator=0;
+function saveEconomy(){try{localStorage.setItem('city-life-wallet',String(Math.floor(wallet)));localStorage.setItem(PROPERTY_KEY,JSON.stringify(propertyState));}catch{}}
+function formatT(value){return Math.floor(value).toLocaleString('en-US')+' T';}
+function propertyIncomePerSecond(now=Date.now()){return propertyState.houses*5000+(propertyState.tower?7000:0)+(propertyState.company?10000:0)+(propertyState.rentHouseUntil>now?2000:0)+(propertyState.rentTowerUntil>now?5000:0);}
+function refreshPropertyUI(){
+ const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
+ const now=Date.now();
+ set('property-income',formatT(propertyIncomePerSecond(now))+'/ sec');
+ set('property-house-owned','Owned: '+propertyState.houses);
+ set('property-tower-owned',propertyState.tower?'Owned · 1/1':'Owned: 0/1');
+ set('property-company-owned',propertyState.company?'Owned · 1/1':'Owned: 0/1');
+ set('rent-house-time',propertyState.rentHouseUntil>now?'Active · '+Math.ceil((propertyState.rentHouseUntil-now)/1000)+'s left':'Not active');
+ set('rent-tower-time',propertyState.rentTowerUntil>now?'Active · '+Math.ceil((propertyState.rentTowerUntil-now)/1000)+'s left':'Not active');
+ const setDisabled=(id,disabled)=>{const el=$('#'+id);if(el)el.disabled=disabled;};
+ setDisabled('buy-rent-house',propertyState.rentHouseUntil>now);
+ setDisabled('buy-rent-tower',propertyState.rentTowerUntil>now);
+ setDisabled('buy-property-tower',propertyState.tower);
+ setDisabled('buy-property-company',propertyState.company);
+ setDisabled('sell-property-house',propertyState.houses<1);
+ setDisabled('sell-property-tower',!propertyState.tower);
+ setDisabled('sell-property-company',!propertyState.company);
+}
+function propertyPurchase(price,success){
+ if(wallet<price){$('#property-status').textContent='پولت کافی نیست؛ '+formatT(price-wallet)+' دیگر لازم داری.';return false;}
+ wallet-=price;success();saveEconomy();refreshWallet();refreshPropertyUI();$('#property-status').textContent='خرید با موفقیت انجام شد.';return true;
+}
+function buyProperty(type){
+ if(type==='rentHouse')return propertyPurchase(100000,()=>propertyState.rentHouseUntil=Date.now()+100000);
+ if(type==='rentTower')return propertyPurchase(500000,()=>propertyState.rentTowerUntil=Date.now()+100000);
+ if(type==='house')return propertyPurchase(500000,()=>propertyState.houses++);
+ if(type==='tower'){if(propertyState.tower)return;return propertyPurchase(1000000,()=>propertyState.tower=true);}
+ if(type==='company'){if(propertyState.company)return;return propertyPurchase(2000000,()=>propertyState.company=true);}
+}
+function sellProperty(type){
+ const refunds={house:400000,tower:800000,company:1600000};
+ if(type==='house'&&propertyState.houses>0)propertyState.houses--;
+ else if(type==='tower'&&propertyState.tower)propertyState.tower=false;
+ else if(type==='company'&&propertyState.company)propertyState.company=false;
+ else return;
+ wallet+=refunds[type];saveEconomy();refreshWallet();refreshPropertyUI();
+ $('#property-status').textContent='ملک فروخته شد؛ '+formatT(refunds[type])+' به کیف پول اضافه شد (۸۰٪ قیمت خرید).';
+}
+function processPropertyIncome(dt){
+ propertyIncomeAccumulator+=dt;
+ let changed=false;
+ while(propertyIncomeAccumulator>=1){
+  propertyIncomeAccumulator-=1;
+  const now=Date.now();
+  if(propertyState.rentHouseUntil&&propertyState.rentHouseUntil<=now){propertyState.rentHouseUntil=0;changed=true;}
+  if(propertyState.rentTowerUntil&&propertyState.rentTowerUntil<=now){propertyState.rentTowerUntil=0;changed=true;}
+  const income=propertyIncomePerSecond(now);
+  if(income>0){wallet+=income;changed=true;}
+ }
+ if(changed){saveEconomy();refreshWallet();refreshPropertyUI();}
+}
+function openProperty(){if(paused)return;$('#property').classList.remove('hidden');$('#property-status').textContent='درآمد املاک به کیف پولت اضافه می‌شود.';refreshPropertyUI();}
+function closeProperty(){$('#property').classList.add('hidden');}
+
 function refreshWallet(){const el=$('#wallet-value');if(el)el.textContent=Math.floor(wallet).toLocaleString('en-US')+' T';}
 refreshWallet();
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
@@ -922,6 +1015,16 @@ function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-st
 $('#dealer-action')?.addEventListener('click',openDealer);$('#dealer-close')?.addEventListener('click',closeDealer);
 $('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c));
 $('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0x087ac4));
+$('#property-action')?.addEventListener('click',openProperty);
+$('#property-close')?.addEventListener('click',closeProperty);
+$('#buy-rent-house')?.addEventListener('click',()=>buyProperty('rentHouse'));
+$('#buy-rent-tower')?.addEventListener('click',()=>buyProperty('rentTower'));
+$('#buy-property-house')?.addEventListener('click',()=>buyProperty('house'));
+$('#buy-property-tower')?.addEventListener('click',()=>buyProperty('tower'));
+$('#buy-property-company')?.addEventListener('click',()=>buyProperty('company'));
+$('#sell-property-house')?.addEventListener('click',()=>sellProperty('house'));
+$('#sell-property-tower')?.addEventListener('click',()=>sellProperty('tower'));
+$('#sell-property-company')?.addEventListener('click',()=>sellProperty('company'));
 $('#taxi-action')?.addEventListener('click',()=>{
  if(!driving||!car)return;
  if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/4 · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
@@ -964,13 +1067,17 @@ function update(dt){if(paused||!$('#garage').classList.contains('hidden'))return
 if(driving&&car){stepVehicle(car,{throttle:(keys.has('w')?1:0)-(keys.has('s')?1:0),steer:(keys.has('a')?1:0)-(keys.has('d')?1:0),handbrake:keys.has(' '),boost:keys.has('shift')},dt);const impact=worldCollision.collideVehicle(car)||citySystems.collideVehicle(car);if(impact&&impact.impact>.12){const hitPower=THREE.MathUtils.clamp((impact.impact-.08)*1.25,0,.8);car.damage=THREE.MathUtils.clamp(car.damage+hitPower*.34,0,1);say('Impact detected','Vehicle damage '+Math.round(car.damage*100)+'% · Visit the garage to repair.');car.bodyVisual.rotation.z=THREE.MathUtils.clamp(car.bodyVisual.rotation.z+impact.x*.035,-.16,.16);car.bodyVisual.rotation.x=THREE.MathUtils.clamp(car.bodyVisual.rotation.x+impact.z*.025,-.12,.12);car.damageVisuals.children.forEach((mark,i)=>{mark.visible=car.damage>(i+1)*.2});car.bodyMesh.scale.y=1-car.damage*.09;car.frontBumper.position.z=-2.04+car.damage*.22;car.hood.rotation.x=-car.damage*.055;}$('#speed-value').textContent=Math.round(Math.abs(car.physics?.speed??car.speed??0)*3.6);player.position.copy(car.group.position)}
 else{const f=(keys.has('w')?1:0)-(keys.has('s')?1:0),s=(keys.has('d')?1:0)-(keys.has('a')?1:0),inputMove=new THREE.Vector3(s,0,-f);if(inputMove.lengthSq()>1)inputMove.normalize();inputMove.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);const maxSpeed=keys.has('shift')?10.5:6.2;const desired=inputMove.multiplyScalar(maxSpeed);playerVelocity.lerp(desired,1-Math.exp(-(desired.lengthSq()?15:9)*dt));const travel=playerVelocity.clone().multiplyScalar(dt);const steps=Math.max(1,Math.ceil(travel.length()/.12));for(let i=0;i<steps;i++){player.position.addScaledVector(travel,1/steps);worldCollision.collidePedestrian(player);citySystems.collidePlayer(player);}const moving=playerVelocity.length()>.35;if(moving){player.rotation.y=Math.atan2(-playerVelocity.x,-playerVelocity.z);stridePhase+=playerVelocity.length()*dt*2.7;const swing=Math.sin(stridePhase)*(keys.has('shift')?.62:.38)*Math.min(1,playerVelocity.length()/3);legs.forEach((l,i)=>{l.hip.rotation.x=(i===0?1:-1)*swing;l.knee.rotation.x=Math.max(0,-(i===0?1:-1)*swing)*.8});arms.forEach(a=>{a.shoulder.rotation.x=-a.side*swing*.8;a.elbow.rotation.x=-.18});}else{legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt)});arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,8,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,8,dt)});}const near=cars.some(c=>player.position.distanceTo(c.group.position)<7);say(near?'Car nearby':'Explore the city',near?'Press ENTER or E to get in and take a drive.':'Walk the streets, visit parks and find a car.') }
 citySystems.update(dt,driving?car:null);
+processPropertyIncome(dt);
 const taxiEarned=citySystems.consumeTaxiEarnings();if(taxiEarned>0){wallet+=taxiEarned;try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}refreshWallet();$('#taxi-status').textContent='Passenger dropped off · +'+taxiEarned.toLocaleString('en-US')+' T';say('Fare received','+'+taxiEarned.toLocaleString('en-US')+' T added to your wallet.');}
 const taxiReady=driving&&car&&citySystems.getTaxiOffer(car);
 const taxiInfo=citySystems.getTaxiInfo();
 const taxiRoute=$('#taxi-route');if(taxiRoute){taxiRoute.textContent=taxiInfo.length?taxiInfo.map((p,i)=>`DESTINATION ${i+1}: X ${Math.round(p.x)} · Z ${Math.round(p.z)} | ${Math.round(p.distance).toLocaleString('en-US')} m · FARE ${p.fare.toLocaleString('en-US')} T`).join(' • '):'No active passenger destination';}
 const mapLocation=$('#map-location');if(mapLocation){const p=driving&&car?car.group.position:player.position;mapLocation.textContent=`YOUR POSITION  X ${p.x.toFixed(1)} / Z ${p.z.toFixed(1)}`;}
-const nearDealer=Math.hypot((driving&&car?car.group.position.x:player.position.x)+126,(driving&&car?car.group.position.z:player.position.z)-18)<24;
+const currentPosition=driving&&car?car.group.position:player.position;
+const nearDealer=Math.hypot(currentPosition.x+126,currentPosition.z-18)<24;
 $('#dealer-action')?.classList.toggle('hidden',!nearDealer);
+const nearProperty=Math.hypot(currentPosition.x-(-378),currentPosition.z-306)<13;
+$('#property-action')?.classList.toggle('hidden',!nearProperty);
 $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
 if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/4';
 if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/4 · Gold marker = destination';
