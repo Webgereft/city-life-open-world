@@ -137,21 +137,21 @@ export function createCitySystems({scene,player,material}) {
   function drawMap(vehicle){
     if(!ctx)return;
     const full=map.dataset.expanded==='true',w=map.width,h=map.height,cx=w/2,cy=h/2;
-    const pos=vehicle?vehicle.group.position:player.position,scale=full?1.38:.85;
+    const pos=vehicle?vehicle.group.position:player.position,outsideCity=!full&&(Math.abs(pos.x)>245||Math.abs(pos.z)>245),scale=full?1.02:(outsideCity?.72:.85),mapX=outsideCity?Math.max(-255,Math.min(255,pos.x)):pos.x,mapZ=outsideCity?Math.max(-255,Math.min(255,pos.z)):pos.z;
     ctx.clearRect(0,0,w,h);
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#1b3030');bg.addColorStop(1,'#101f29');
     ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(full?0:-pos.x,full?0:-pos.z);
-    ctx.fillStyle='#294536';ctx.fillRect(-210,-210,420,420);
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate((full||outsideCity)?0:-pos.x,(full||outsideCity)?0:-pos.z);
+    ctx.fillStyle='#294536';ctx.fillRect(-282,-282,564,564);
     ctx.fillStyle='#34444a';
-    for(let n=-5;n<=5;n++){const p=n*36;ctx.fillRect(p-6,-210,12,420);ctx.fillRect(-210,p-6,420,12);}
+    for(let n=-7;n<=7;n++){const p=n*36;ctx.fillRect(p-6,-210,12,420);ctx.fillRect(-210,p-6,420,12);}
     ctx.fillStyle='#8c9188';
     for(let n=-5;n<=5;n++){const p=n*36;for(const s of [-1,1]){ctx.fillRect(p+s*7,-210,2,420);ctx.fillRect(-210,p+s*7,420,2);}}
     ctx.strokeStyle='#d5cda9';ctx.lineWidth=.42;ctx.setLineDash([3.2,4.2]);
-    for(let n=-5;n<=5;n++){const p=n*36;ctx.beginPath();ctx.moveTo(p,-205);ctx.lineTo(p,205);ctx.stroke();ctx.beginPath();ctx.moveTo(-205,p);ctx.lineTo(205,p);ctx.stroke();}
+    for(let n=-5;n<=5;n++){const p=n*36;ctx.beginPath();ctx.moveTo(p,-277);ctx.lineTo(p,277);ctx.stroke();ctx.beginPath();ctx.moveTo(-277,p);ctx.lineTo(277,p);ctx.stroke();}
     ctx.setLineDash([]);
     const parks=[[-1,1],[1,-1],[3,-2],[-3,2],[-4,-3],[4,3]];
-    for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
+    for(let gx=-7;gx<=6;gx++)for(let gz=-7;gz<=6;gz++){
       const bx=gx*36+18,bz=gz*36+18;if(gx===-1&&gz===0)continue;
       const landmark= gx===0&&gz===0?['CAPITOL','#b99a58','★']:gx===2&&gz===1?['CATHEDRAL','#a9a8bd','✦']:gx===1&&gz===-3?['FINANCE','#4f8795','▥']:gx===-2&&gz===-1?['STADIUM','#9c7658','◉']:gx===3&&gz===0?['CENTRAL STATION','#a7a28f','▰']:null;
       if(landmark){
@@ -190,9 +190,9 @@ export function createCitySystems({scene,player,material}) {
       }
     }
     objectives.forEach((o,i)=>{if(i>=objectiveIndex){ctx.beginPath();ctx.fillStyle=i===objectiveIndex?'#d6ff55':'#a9bca1';ctx.arc(o.x,o.z,i===objectiveIndex?2.8:2,0,Math.PI*2);ctx.fill();ctx.strokeStyle=i===objectiveIndex?'#f4ffd0':'#e0e9d8';ctx.lineWidth=.75;ctx.beginPath();ctx.arc(o.x,o.z,4.2,0,Math.PI*2);ctx.stroke();}});
-    ctx.strokeStyle='#e3e7d4';ctx.lineWidth=1.5;ctx.strokeRect(-199,-199,398,398);
+    ctx.strokeStyle='#e3e7d4';ctx.lineWidth=1.5;ctx.strokeRect(-271,-271,542,542);
     const heading=vehicle?vehicle.group.rotation.y:player.rotation.y;
-    ctx.save();ctx.translate(pos.x,pos.z);ctx.rotate(-heading);ctx.fillStyle='#f6ffdf';ctx.strokeStyle='#17251d';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,-6.2);ctx.lineTo(4.5,5);ctx.lineTo(0,3.2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    ctx.save();ctx.translate(outsideCity?mapX:pos.x,outsideCity?mapZ:pos.z);ctx.rotate(-heading);ctx.fillStyle='#f6ffdf';ctx.strokeStyle='#17251d';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,-6.2);ctx.lineTo(4.5,5);ctx.lineTo(0,3.2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     if(full){
       ctx.font='bold 5px sans-serif';ctx.fillStyle='#e9f1dc';ctx.fillText('CAPITAL CITY  /  OPEN WORLD',-195,-202);
       ctx.fillStyle='#d6ff55';ctx.fillText('N ↑',178,-194);
