@@ -296,6 +296,33 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const glassMat=new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1});
  const windshield=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.91,style.cabin[1]*.72),glassMat);windshield.position.set(0,.76,style.cabinZ-style.cabin[2]/2-.025);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.9,style.cabin[1]*.66),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,style.cabinZ+style.cabin[2]/2+.025);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
+ const sideGlass=new THREE.MeshPhysicalMaterial({color:0x263943,roughness:.19,metalness:.18,clearcoat:1,clearcoatRoughness:.08});
+ const windowRubber=material(0x171e22,.82,.08),pillarMat=material(0x252d31,.48,.28);
+ // Separate side glazing, rubber seals and narrow pillars create a believable greenhouse.
+ for(const side of [-1,1]){
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(.026,style.cabin[1]*.56,style.cabin[2]*.76),sideGlass);
+  pane.position.set(side*(style.cabin[0]/2+.006),.62,style.cabinZ);bodyVisual.add(pane);
+  const seal=new THREE.Mesh(new THREE.BoxGeometry(.035,style.cabin[1]*.64,style.cabin[2]*.82),windowRubber);
+  seal.position.set(side*(style.cabin[0]/2+.012),.62,style.cabinZ);bodyVisual.add(seal);
+  const sidePane=new THREE.Mesh(new THREE.BoxGeometry(.018,style.cabin[1]*.55,style.cabin[2]*.74),sideGlass);
+  sidePane.position.set(side*(style.cabin[0]/2+.025),.62,style.cabinZ);bodyVisual.add(sidePane);
+  for(const zOff of [-style.cabin[2]*.37,style.cabin[2]*.37]){
+   const pillar=new THREE.Mesh(new THREE.BoxGeometry(.055,style.cabin[1]*.72,.075),pillarMat);
+   pillar.position.set(side*(style.cabin[0]/2+.035),.62,style.cabinZ+zOff);bodyVisual.add(pillar);
+  }
+  // Subtle door shut-lines and lower sill detail.
+  for(const zOff of [-.42,.48]){
+   const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.34,.014),trim);
+   seam.position.set(side*(bodyWidth/2+.006),-.005,zOff);bodyVisual.add(seam);
+  }
+ }
+ // Wheel-arch lips visually connect the fenders to the body without heavy geometry.
+ const archMat=material(0x30383c,.72,.16);
+ for(const side of [-1,1])for(const z of [-1.28,1.28]){
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(style.wheel+.085,.035,7,28,Math.PI),archMat);
+  arch.position.set(side*(bodyWidth/2-.015),-.29,z);
+  arch.rotation.z=Math.PI;bodyVisual.add(arch);
+ }
  const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const bodyWidth=style.body[0],bodyLength=style.body[2];
  for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,bodyLength*.55),trim);skirt.position.set(side*(bodyWidth/2-.02),-.19,0);bodyVisual.add(skirt);}
@@ -318,7 +345,10 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
   const wheelRadius=style.wheel,w=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.24,20),trim);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.61,wheelRadius*.61,.255,24),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);const rimRing=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.7,.025,8,24),trim);rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.13,.38,wz);g.add(rimRing);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.27,12),trim);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.14,.38,wz);g.add(hub);wheels.push(w);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.61,wheelRadius*.61,.255,24),chrome);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);g.add(rim);const rimRing=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.7,.025,8,24),trim);rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.13,.38,wz);g.add(rimRing);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.27,12),trim);hub.rotation.z=Math.PI/2;hub.position.set(wx*1.14,.38,wz);g.add(hub);
+  const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.48,wheelRadius*.48,.035,24),material(0x737b7d,.42,.72));brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.set(wx*1.105,.38,wz);g.add(brakeDisc);
+  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.285,16),material(0x8c999d,.3,.78));hubCap.rotation.z=Math.PI/2;hubCap.position.set(wx*1.16,.38,wz);g.add(hubCap);
+  wheels.push(w);
  }
  cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name});
 }
