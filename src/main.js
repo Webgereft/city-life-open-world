@@ -60,16 +60,27 @@ const cube=new THREE.BoxGeometry(1,1,1);
 const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=shadow;scene.add(o);return o}
 // Batch the hundreds of roadside trees into two instanced meshes to avoid thousands of startup draw calls.
-const treeTrunkGeometry=new THREE.CylinderGeometry(.12,.18,2.1,8);
+const treeTrunkGeometry=new THREE.CylinderGeometry(.12,.2,2.15,9);
 const treeCrownGeometry=new THREE.IcosahedronGeometry(1.1,mobileGraphics?1:2);
 const treeCapacity=800;
 const treeTrunks=new THREE.InstancedMesh(treeTrunkGeometry,M.trunk,treeCapacity);
-const treeCrowns=new THREE.InstancedMesh(treeCrownGeometry,M.leaf,treeCapacity);
-treeTrunks.castShadow=!mobileGraphics;treeCrowns.castShadow=!mobileGraphics;
-treeTrunks.receiveShadow=false;treeCrowns.receiveShadow=false;
-scene.add(treeTrunks,treeCrowns);
+const foliageMaterials=[
+ new THREE.MeshStandardMaterial({color:0x527b54,roughness:.96}),
+ new THREE.MeshStandardMaterial({color:0x64865a,roughness:.98}),
+ new THREE.MeshStandardMaterial({color:0x3f6948,roughness:.97})
+];
+const treeCrowns=foliageMaterials.map(mat=>new THREE.InstancedMesh(treeCrownGeometry,mat,treeCapacity));
+treeTrunks.castShadow=!mobileGraphics;for(const mesh of treeCrowns)mesh.castShadow=!mobileGraphics;
+treeTrunks.receiveShadow=false;for(const mesh of treeCrowns)mesh.receiveShadow=false;
+scene.add(treeTrunks,...treeCrowns);
 const treeDummy=new THREE.Object3D();let treeIndex=0;
-function tree(x,z){worldCollision.addCircle(x,z,.48);if(treeIndex>=treeCapacity)return;treeDummy.position.set(x,1,z);treeDummy.rotation.set(0,0,0);treeDummy.scale.set(1,1,1);treeDummy.updateMatrix();treeTrunks.setMatrixAt(treeIndex,treeDummy.matrix);treeDummy.position.set(x,2.55,z);treeDummy.updateMatrix();treeCrowns.setMatrixAt(treeIndex,treeDummy.matrix);treeIndex++;treeTrunks.count=treeIndex;treeCrowns.count=treeIndex;treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true}
+function tree(x,z){
+ worldCollision.addCircle(x,z,.48);if(treeIndex>=treeCapacity)return;
+ treeDummy.position.set(x,1,z);treeDummy.rotation.set(0,0,0);treeDummy.scale.set(1,1,1);treeDummy.updateMatrix();treeTrunks.setMatrixAt(treeIndex,treeDummy.matrix);
+ const tiers=[{y:2.35,s:1.02,rx:0,rz:0},{y:2.95,s:.78,rx:.16,rz:.1},{y:3.48,s:.58,rx:-.12,rz:.18}];
+ tiers.forEach((tier,i)=>{treeDummy.position.set(x,tier.y,z);treeDummy.rotation.set(tier.rx,treeIndex*.73+i*.9,tier.rz);treeDummy.scale.set(tier.s,tier.s*.92,tier.s);treeDummy.updateMatrix();treeCrowns[i].setMatrixAt(treeIndex,treeDummy.matrix);});
+ treeIndex++;treeTrunks.count=treeIndex;for(const mesh of treeCrowns){mesh.count=treeIndex;mesh.instanceMatrix.needsUpdate=true;}treeTrunks.instanceMatrix.needsUpdate=true;
+}
 // Stable, seamless grass ground tiles: flat color, no shadows or texture noise.
 // Seamless matte asphalt base under the complete streamed city; parks remain green islands.
 const groundMap=asphaltMap.clone();groundMap.repeat.set(90,90);groundMap.needsUpdate=true;
