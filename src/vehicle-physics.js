@@ -18,11 +18,11 @@ function integrateVehicle(car,input,dt){
   const g=car.group;
   const isBus=car.styleIndex===12;
   const mass=isBus?9800:1420;
-  const engineForce=(isBus?24500:7900)*(1+(p.engineLevel||0)*.13)*(1-(car.damage||0)*.34);
+  const engineForce=(isBus?24500:7900)*(1+(car.upgrades?.engine||p.engineLevel||0)*.13)*(1-(car.damage||0)*.34);
   const brakeForce=(isBus?52000:17800);
   const wheelbase=isBus?5.8:2.72;
   const gravity=9.81;
-  const baseGrip=(isBus?.82:1.12)*(1+(p.gripLevel||0)*.11)*(1-(car.damage||0)*.22);
+  const baseGrip=(isBus?.82:1.12)*(1+(car.upgrades?.grip||p.gripLevel||0)*.11)*(1-(car.damage||0)*.22);
   const maxSpeed=isBus?31:49;
   const throttle=clamp(input.throttle||0,-1,1);
   const steer=clamp(input.steer||0,-1,1);
@@ -64,7 +64,7 @@ function integrateVehicle(car,input,dt){
   // Combined-slip friction circle prevents tires producing unlimited cornering and drive force.
   const requestedLong=Math.abs(drive)/(mass*gravity);
   const longitudinalUse=clamp(requestedLong/baseGrip,0,.96);
-  const lateralCapacity=gravity*baseGrip*Math.sqrt(Math.max(.04,1-longitudinalUse*longitudinalUse));
+  const lateralCapacity=gravity*baseGrip*Math.sqrt(Math.max(.04,1-longitudinalUse*longitudinalUse))*(1-Math.abs(loadTransfer)*.12);
   const speedForGrip=Math.max(0.5,speedAbs);
   const desiredYawRate=(p.speed/wheelbase)*Math.tan(p.steerAngle);
   const understeer=1+speedAbs*speedAbs*(isBus?.0015:.00072);
