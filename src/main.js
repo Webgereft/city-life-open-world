@@ -711,18 +711,70 @@ function makeCar(x,z,angle,color,styleIndex=1){
   addDetail(new THREE.BoxGeometry(.62,.13,.025),material(0xe4e7e5,.48,.12),[0,-.13,bodyLength/2+.095]);
  } 
  if(styleIndex===12){
-  const busGlass=new THREE.MeshPhysicalMaterial({color:0x263e48,roughness:.16,metalness:.18,transparent:true,opacity:.88,clearcoat:1});
+  // Premium blue touring coach inspired by the long-distance Scania/Irizar silhouette.
+  const busGlass=new THREE.MeshPhysicalMaterial({color:0x182b35,roughness:.13,metalness:.24,transparent:true,opacity:.94,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.35});
+  const busRubber=material(0x11191e,.72,.12),busSilver=material(0xb8c3c4,.28,.72),busDark=material(0x172329,.48,.42);
+  const busLamp=new THREE.MeshStandardMaterial({color:0xe9f4ff,emissive:0xa7d9ff,emissiveIntensity:1.1,roughness:.18});
+  const busRed=new THREE.MeshStandardMaterial({color:0xe33c32,emissive:0x8e100b,emissiveIntensity:.75,roughness:.22});
+  // Continuous dark panoramic window band, divided by slim structural pillars.
   for(const side of [-1,1]){
-   for(let wi=0;wi<6;wi++){const win=new THREE.Mesh(new THREE.BoxGeometry(.035,.78,.88),busGlass);win.position.set(side*1.12,.91,-2.55+wi*1.02);bodyVisual.add(win);}
-   const lower=new THREE.Mesh(new THREE.BoxGeometry(.045,.34,5.9),paint);lower.position.set(side*1.17,.23,.05);bodyVisual.add(lower);
-   const door=new THREE.Mesh(new THREE.BoxGeometry(.05,1.28,.82),carTrimMaterial);door.position.set(side*1.19,.66,2.62);bodyVisual.add(door);
-   const doorGlass=new THREE.Mesh(new THREE.BoxGeometry(.055,.64,.65),busGlass);doorGlass.position.set(side*1.22,1.03,2.62);bodyVisual.add(doorGlass);
-   for(const wz of [-2.8,2.8]){const arch=new THREE.Mesh(new THREE.TorusGeometry(.57,.055,8,28,Math.PI),carTrimMaterial);arch.position.set(side*1.13,.37,wz);arch.rotation.y=side*Math.PI/2;bodyVisual.add(arch);}
+   const band=new THREE.Mesh(new THREE.BoxGeometry(.045,.91,6.45),busGlass);band.position.set(side*1.125,1.02,-.05);bodyVisual.add(band);
+   for(let wi=0;wi<7;wi++){
+    const z=-2.72+wi*.91;
+    const pillar=new THREE.Mesh(new THREE.BoxGeometry(.065,.92,.045),busRubber);pillar.position.set(side*1.155,1.02,z);bodyVisual.add(pillar);
+   }
+   const belt=new THREE.Mesh(new THREE.BoxGeometry(.055,.075,6.55),busSilver);belt.position.set(side*1.17,.535,-.04);bodyVisual.add(belt);
+   const lowerPanel=new THREE.Mesh(new THREE.BoxGeometry(.055,.38,6.25),paint);lowerPanel.position.set(side*1.17,.18,-.02);bodyVisual.add(lowerPanel);
+   // Luggage-bay doors, handles and panel gaps.
+   for(let bay=0;bay<3;bay++){
+    const z=-1.9+bay*1.82;
+    const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.28,1.62),busRubber);seam.position.set(side*1.204,.25,z);bodyVisual.add(seam);
+    const handle=new THREE.Mesh(new THREE.BoxGeometry(.025,.035,.16),busSilver);handle.position.set(side*1.22,.39,z-.55);bodyVisual.add(handle);
+   }
+   // Passenger entry with a glazed upper leaf and vertical grab/hinge details.
+   const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(.07,1.35,.88),busRubber);doorFrame.position.set(side*1.19,.68,2.83);bodyVisual.add(doorFrame);
+   const doorGlass=new THREE.Mesh(new THREE.BoxGeometry(.035,.79,.72),busGlass);doorGlass.position.set(side*1.23,1.04,2.83);bodyVisual.add(doorGlass);
+   const doorLower=new THREE.Mesh(new THREE.BoxGeometry(.035,.37,.72),paint);doorLower.position.set(side*1.23,.43,2.83);bodyVisual.add(doorLower);
+   for(const wz of [-2.85,2.85]){
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(.59,.065,9,36,Math.PI),busRubber);arch.position.set(side*1.13,.37,wz);arch.rotation.y=side*Math.PI/2;bodyVisual.add(arch);
+    const archLip=new THREE.Mesh(new THREE.TorusGeometry(.62,.018,6,36,Math.PI),busSilver);archLip.position.set(side*1.145,.37,wz);archLip.rotation.y=side*Math.PI/2;bodyVisual.add(archLip);
+   }
+   // Large coach mirrors on swept arms.
+   const mirrorArm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.58,10),busSilver);mirrorArm.position.set(side*1.34,1.63,-3.65);mirrorArm.rotation.z=side*.28;bodyVisual.add(mirrorArm);
+   const mirror=new THREE.Mesh(new THREE.BoxGeometry(.19,.42,.3),busRubber);mirror.position.set(side*1.46,1.78,-3.7);bodyVisual.add(mirror);
+   const mirrorFace=new THREE.Mesh(new THREE.BoxGeometry(.025,.34,.23),busGlass);mirrorFace.position.set(side*1.565,1.79,-3.7);bodyVisual.add(mirrorFace);
+   // Slim side marker lamps.
+   for(const z of [-3.35,-1.1,1.15,3.55]){
+    const marker=new THREE.Mesh(new THREE.BoxGeometry(.035,.09,.19),busLamp);marker.position.set(side*1.205,.38,z);bodyVisual.add(marker);
+   }
   }
-  const destinationBoard=new THREE.Mesh(new THREE.BoxGeometry(1.05,.22,.035),material(0x172327,.6));destinationBoard.position.set(0,1.66,-4.18);bodyVisual.add(destinationBoard);
-  const busFront=new THREE.Mesh(new THREE.BoxGeometry(1.95,.82,.055),busGlass);busFront.position.set(0,1.13,-4.205);bodyVisual.add(busFront);
-  const rearWindow=new THREE.Mesh(new THREE.BoxGeometry(1.9,.75,.05),busGlass);rearWindow.position.set(0,1.13,4.205);bodyVisual.add(rearWindow);
-  const roofSign=new THREE.Mesh(new THREE.BoxGeometry(1.25,.18,.55),material(0xe4c64f,.4,.18));roofSign.position.set(0,1.62,-.1);bodyVisual.add(roofSign);
+  // Huge curved-looking windscreen and split wipers at the front (-Z).
+  const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(2.12,1.18,.065),busGlass);frontGlass.position.set(0,1.2,-4.205);frontGlass.rotation.x=-.07;bodyVisual.add(frontGlass);
+  const frontDivider=new THREE.Mesh(new THREE.BoxGeometry(.035,1.12,.035),busRubber);frontDivider.position.set(0,1.2,-4.25);bodyVisual.add(frontDivider);
+  for(const side of [-1,1]){
+   const wiper=new THREE.Mesh(new THREE.BoxGeometry(.82,.025,.035),busRubber);wiper.position.set(side*.48,.68,-4.27);wiper.rotation.z=side*.12;bodyVisual.add(wiper);
+  }
+  const destinationBoard=new THREE.Mesh(new THREE.BoxGeometry(1.05,.2,.06),busDark);destinationBoard.position.set(0,1.91,-4.18);bodyVisual.add(destinationBoard);
+  const boardText=new THREE.Mesh(new THREE.BoxGeometry(.74,.035,.018),busLamp);boardText.position.set(0,1.91,-4.22);bodyVisual.add(boardText);
+  // Sculpted front fascia, grille slats, badge, lower bumper and headlamp clusters.
+  const frontMask=new THREE.Mesh(new THREE.BoxGeometry(2.22,.46,.12),paint);frontMask.position.set(0,.35,-4.18);bodyVisual.add(frontMask);
+  const grille=new THREE.Mesh(new THREE.BoxGeometry(.66,.27,.055),busDark);grille.position.set(0,.37,-4.26);bodyVisual.add(grille);
+  for(let i=0;i<4;i++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.58,.018,.025),busSilver);slat.position.set(0,.27+i*.065,-4.295);bodyVisual.add(slat);}
+  const badge=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.035,24),busSilver);badge.rotation.x=Math.PI/2;badge.position.set(0,.42,-4.31);bodyVisual.add(badge);
+  for(const side of [-1,1]){
+   const lampHousing=new THREE.Mesh(new THREE.BoxGeometry(.48,.22,.09),busRubber);lampHousing.position.set(side*.78,.19,-4.25);bodyVisual.add(lampHousing);
+   const headlamp=new THREE.Mesh(new THREE.BoxGeometry(.39,.12,.045),busLamp);headlamp.position.set(side*.78,.2,-4.31);bodyVisual.add(headlamp);
+   const fog=new THREE.Mesh(new THREE.CircleGeometry(.075,20),busLamp);fog.position.set(side*.94,-.02,-4.29);bodyVisual.add(fog);
+   const rearLamp=new THREE.Mesh(new THREE.BoxGeometry(.16,.65,.06),busRed);rearLamp.position.set(side*.94,.72,4.22);bodyVisual.add(rearLamp);
+  }
+  const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.28,.16,.22),busRubber);bumper.position.set(0,-.01,-4.15);bodyVisual.add(bumper);
+  const frontLip=new THREE.Mesh(new THREE.BoxGeometry(1.82,.045,.09),busSilver);frontLip.position.set(0,-.105,-4.22);bodyVisual.add(frontLip);
+  // Rear glass and clean roof equipment.
+  const rearWindow=new THREE.Mesh(new THREE.BoxGeometry(1.92,.82,.06),busGlass);rearWindow.position.set(0,1.18,4.205);bodyVisual.add(rearWindow);
+  const rearVent=new THREE.Mesh(new THREE.BoxGeometry(1.25,.22,.08),busDark);rearVent.position.set(0,.3,4.25);bodyVisual.add(rearVent);
+  for(let i=0;i<3;i++){const vent=new THREE.Mesh(new THREE.BoxGeometry(.82,.025,.025),busSilver);vent.position.set(0,.25+i*.06,4.3);bodyVisual.add(vent);}
+  const roofPod=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,1.35),busRubber);roofPod.position.set(0,1.86,.2);bodyVisual.add(roofPod);
+  const roofDetail=new THREE.Mesh(new THREE.BoxGeometry(1.05,.04,.9),busSilver);roofDetail.position.set(0,1.96,.2);bodyVisual.add(roofDetail);
  }
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-bodyWidth*.48,bodyWidth*.48])for(const wz of [-bodyLength*.34,bodyLength*.34]){
@@ -764,7 +816,7 @@ cars[0].owned=true;
 let ownedVehicleRecords=[];try{ownedVehicleRecords=JSON.parse(localStorage.getItem('city-life-owned-vehicles')||'[]');if(!Array.isArray(ownedVehicleRecords))ownedVehicleRecords=[];}catch{ownedVehicleRecords=[];}
  const showroomX=[-136.5,-132.3,-128.1,-123.9,-119.7,-115.5];
  for(let style=0;style<12;style++){const row=style<6?0:1,col=style%6;makeCar(showroomX[col],row===0?9.5:26.5,row===0?0:Math.PI,style===11?0xe8d99a:colors[style%colors.length],style);}
-makeCar(-108.5,18,0,0xe6c85b,12);
+makeCar(-108.5,18,0,0x087ac4,12);
 ownedVehicleRecords.forEach((v,i)=>{if(Number.isInteger(v.styleIndex)&&v.styleIndex>=0&&v.styleIndex<carStyles.length){const restored=makeCar(12+i*7,4,0,Number(v.color)||0x4e7d9c,v.styleIndex);restored.owned=true;}});
 const citySystems=createCitySystems({THREE,scene,player,material});
 
@@ -803,7 +855,7 @@ function closeDealer(){$('#dealer').classList.add('hidden');}
 function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-status').textContent='Not enough money. You need '+(price-wallet).toLocaleString('en-US')+' T more.';return;}wallet-=price;refreshWallet();try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}const spawn=(driving&&car?car.group.position:player.position).clone();const purchased=makeCar(spawn.x+Math.sin(yaw)*5,spawn.z+Math.cos(yaw)*5,yaw,color,styleIndex);purchased.owned=true;ownedVehicleRecords.push({styleIndex,color});try{localStorage.setItem('city-life-owned-vehicles',JSON.stringify(ownedVehicleRecords));}catch{}$('#dealer-status').textContent=purchased.styleName+' purchased for '+price.toLocaleString('en-US')+' T. It is parked beside you.';say('Vehicle purchased','Walk to your new vehicle and press E to drive.');}
 $('#dealer-action')?.addEventListener('click',openDealer);$('#dealer-close')?.addEventListener('click',closeDealer);
 $('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c));
-$('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0xe6c85b));
+$('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0x087ac4));
 $('#taxi-action')?.addEventListener('click',()=>{
  if(!driving||!car)return;
  if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/4 · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
