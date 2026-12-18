@@ -1,1 +1,20 @@
-{"name":"city-life-open-world","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},"dependencies":{"three":"^0.182.0"},"devDependencies":{"vite":"^7.0.0"}}
+{
+  "name": "city-life-open-world",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "three": "^0.182.0",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "@capacitor/cli": "^7.4.3"
+  }
+}
