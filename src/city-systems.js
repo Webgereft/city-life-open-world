@@ -86,12 +86,17 @@ export function createCitySystems({scene,player,material}) {
   const map=document.querySelector('#minimap'),ctx=map?.getContext('2d'),mapPanel=document.querySelector('#map-panel');
   if(map){
     map.width=600;map.height=600;
-    map.addEventListener('click',()=>{
+    map.setAttribute('role','button');map.setAttribute('tabindex','0');
+    map.setAttribute('aria-label','Tap to enlarge the city map. Tap again to close.');
+    const toggleMap=()=>{
       const expanded=mapPanel?.classList.toggle('expanded')??false;
       map.dataset.expanded=expanded?'true':'false';
+      map.setAttribute('aria-expanded',expanded?'true':'false');
       const label=mapPanel?.querySelector('.map-label span');
       if(label)label.textContent=expanded?'● TAP TO CLOSE':'● TAP TO EXPAND';
-    });
+    };
+    map.addEventListener('click',toggleMap);
+    map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap();}});
   }
   function drawMap(vehicle){
     if(!ctx)return;
