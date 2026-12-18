@@ -375,6 +375,8 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.9,style.cabin[1]*.66),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,style.cabinZ+style.cabin[2]/2+.025);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
  const sideGlass=new THREE.MeshPhysicalMaterial({color:0x263943,roughness:.19,metalness:.18,clearcoat:1,clearcoatRoughness:.08});
  const windowRubber=material(0x171e22,.82,.08),pillarMat=material(0x252d31,.48,.28);
+  const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
+  const bodyWidth=style.body[0],bodyLength=style.body[2];
   // Separate side glazing, rubber seals and narrow pillars create a believable greenhouse.
  for(const side of [-1,1]){
   const pane=new THREE.Mesh(new THREE.BoxGeometry(.026,style.cabin[1]*.56,style.cabin[2]*.76),sideGlass);
@@ -400,8 +402,6 @@ function makeCar(x,z,angle,color,styleIndex=1){
   arch.position.set(side*(bodyWidth/2-.015),-.29,z);
   arch.rotation.z=Math.PI;bodyVisual.add(arch);
  }
- const trim=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
- const bodyWidth=style.body[0],bodyLength=style.body[2];
  for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,bodyLength*.55),trim);skirt.position.set(side*(bodyWidth/2-.02),-.19,0);bodyVisual.add(skirt);}
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*.94,.16,.14),chrome);frontBumper.position.set(0,-.16,-bodyLength/2);bodyVisual.add(frontBumper);
  const rearBumper=frontBumper.clone();rearBumper.position.z=bodyLength/2;bodyVisual.add(rearBumper);
