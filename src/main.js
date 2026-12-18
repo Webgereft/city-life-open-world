@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createCitySystems } from './city-systems.js?v=taxi6159';
+import { createCitySystems } from './city-systems.js?v=taxi-stands-914e00a';
 import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js';
 import { createWorldCollision } from './world-collision.js';
 
