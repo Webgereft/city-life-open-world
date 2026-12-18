@@ -576,7 +576,7 @@ const carStyles=[
  {name:'MERCEDES-BENZ C-CLASS',body:[2.04,.58,4.12],cabin:[1.66,.72,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
  {name:'MERCEDES-AMG GT COUPE',body:[2.02,.48,4.18],cabin:[1.58,.52,1.62],cabinZ:-.2,roof:[1.55,.1,1.35],roofZ:-.2,hood:[1.76,.11,1.28],hoodZ:-1.28,trunk:[1.68,.1,.56],trunkZ:1.58,wheel:.35},
  {name:'MERCEDES-BENZ GLC SUV',body:[2.12,.72,4.28],cabin:[1.78,.82,2.05],cabinZ:-.12,roof:[1.75,.13,1.9],roofZ:-.12,hood:[1.82,.15,1.02],hoodZ:-1.38,trunk:[1.78,.14,.7],trunkZ:1.58,wheel:.39},
- {name:'MERCEDES-BENZ G-CLASS',body:[2.08,.64,4.45],cabin:[1.7,.74,1.62],cabinZ:-.72,roof:[1.68,.12,1.48],roofZ:-.72,hood:[1.78,.14,1.05],hoodZ:-1.42,trunk:[1.78,.12,.5],trunkZ:1.73,wheel:.38},
+ {name:'MERCEDES-BENZ G-CLASS',body:[2.16,.82,4.55],cabin:[1.84,.92,2.75],cabinZ:-.02,roof:[1.82,.12,2.62],roofZ:-.02,hood:[1.9,.15,1.05],hoodZ:-1.52,trunk:[1.82,.14,.52],trunkZ:1.82,wheel:.42},
  {name:'MERCEDES-BENZ V-CLASS',body:[2.08,.7,4.35],cabin:[1.78,.9,2.32],cabinZ:-.12,roof:[1.76,.13,2.18],roofZ:-.12,hood:[1.7,.13,.72],hoodZ:-1.48,trunk:[1.8,.14,.55],trunkZ:1.68,wheel:.36},
  {name:'MERCEDES-AMG GT 4-DOOR',body:[2.08,.62,4.35],cabin:[1.58,.58,1.62],cabinZ:.02,roof:[1.55,.11,1.42],roofZ:.02,hood:[1.82,.16,1.35],hoodZ:-1.32,trunk:[1.7,.12,.62],trunkZ:1.62,wheel:.37},
  {name:'MERCEDES-BENZ E-CLASS ESTATE',body:[2.02,.58,4.3],cabin:[1.68,.7,2.35],cabinZ:.02,roof:[1.65,.12,2.15],roofZ:.02,hood:[1.72,.13,.95],hoodZ:-1.38,trunk:[1.72,.13,.72],trunkZ:1.63,wheel:.34},
