@@ -135,14 +135,18 @@ export function createCitySystems({scene,player,material}) {
     const gx=(Math.floor(Math.random()*25)-12)*36+((Math.random()-.5)*8);
     const gz=(Math.floor(Math.random()*25)-12)*36+((Math.random()-.5)*8);
     const destination=new THREE.Vector3(gx,0,gz);
+    const pickupX=vehicle.group.position.x,pickupZ=vehicle.group.position.z;
+    const straightDistance=Math.hypot(gx-pickupX,gz-pickupZ);
+    const fixedFare=Math.round(straightDistance*50);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.13,8,28),taxiDestinationMaterial);ring.rotation.x=Math.PI/2;ring.position.set(gx,.24,gz);scene.add(ring);
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.09,.55,4.2,10,1,true),new THREE.MeshBasicMaterial({color:0xffc857,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.set(gx,2.1,gz);scene.add(beam);
     npc.group.visible=false;npc.taxiEligible=false;
-    taxiPassengers.push({npc,destination,distance:0,lastX:vehicle.group.position.x,lastZ:vehicle.group.position.z,ring,beam});
+    taxiPassengers.push({npc,destination,distance:straightDistance,fare:fixedFare,ring,beam});
     return true;
   }
   function getTaxiOffer(vehicle){return findTaxiOffer(vehicle)!==null;}
   function getTaxiCount(){return taxiPassengers.length;}
+  function getTaxiInfo(){return taxiPassengers.map(p=>({x:p.destination.x,z:p.destination.z,distance:p.distance,fare:p.fare}));}
   function consumeTaxiEarnings(){const amount=taxiEarnings;taxiEarnings=0;return amount;}
   const objectives=[
     {name:'Visit the central plaza',x:0,z:0,detail:'Head to the heart of Downtown.'},
@@ -182,11 +186,11 @@ export function createCitySystems({scene,player,material}) {
   function drawMap(vehicle){
     if(!ctx)return;
     const full=map.dataset.expanded==='true',w=map.width,h=map.height,cx=w/2,cy=h/2;
-    const pos=vehicle?vehicle.group.position:player.position,outsideCity=!full&&(Math.abs(pos.x)>245||Math.abs(pos.z)>245),scale=full?.52:(outsideCity?.72:.85),mapX=outsideCity?Math.max(-255,Math.min(255,pos.x)):pos.x,mapZ=outsideCity?Math.max(-255,Math.min(255,pos.z)):pos.z;
+    const pos=vehicle?vehicle.group.position:player.position,outsideCity=!full&&(Math.abs(pos.x)>245||Math.abs(pos.z)>245),zoom=Number(map.dataset.zoom||1),scale=(full?.52:(outsideCity?.72:.85))*zoom,mapX=outsideCity?Math.max(-255,Math.min(255,pos.x)):pos.x,mapZ=outsideCity?Math.max(-255,Math.min(255,pos.z)):pos.z;
     ctx.clearRect(0,0,w,h);
     const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#1b3030');bg.addColorStop(1,'#101f29');
     ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate((full||outsideCity)?0:-pos.x,(full||outsideCity)?0:-pos.z);
+    ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);ctx.translate(-pos.x,-pos.z);
     ctx.fillStyle='#294536';ctx.fillRect(-504,-504,1008,1008);
     ctx.fillStyle='#34444a';
     for(let n=-14;n<=14;n++){const p=n*36;ctx.fillRect(p-6,-504,12,1008);ctx.fillRect(-504,p-6,1008,12);}
@@ -204,7 +208,7 @@ export function createCitySystems({scene,player,material}) {
         ctx.fillStyle=landmark[1];ctx.fillRect(bx-8,bz-8,16,16);
         ctx.strokeStyle='#e7e2ca';ctx.lineWidth=1.1;ctx.strokeRect(bx-9,bz-9,18,18);
         ctx.fillStyle='#fff4d2';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(landmark[2],bx,bz+4);ctx.textAlign='start';
-        if(full){ctx.font='bold 4.7px sans-serif';ctx.fillStyle='#f4f0dc';ctx.fillText(landmark[0],bx-10,bz-11);}
+        if(full){ctx.font=`bold ${Math.max(4.7,7/scale)}px sans-serif`;ctx.fillStyle='#f4f0dc';ctx.fillText(landmark[0],bx-10,bz-11);}
         continue;
       }
       if(gx===-4&&gz===0){
@@ -213,7 +217,7 @@ export function createCitySystems({scene,player,material}) {
         ctx.strokeStyle='#fff0c1';ctx.lineWidth=1.1;ctx.strokeRect(bx-9,bz-7,18,14);
         ctx.fillStyle='#26363b';ctx.fillRect(bx-6,bz-3,12,5);
         ctx.fillStyle='#fff4d2';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('A',bx,bz+3);ctx.textAlign='start';
-        if(full){ctx.font='bold 4.7px sans-serif';ctx.fillStyle='#f4f0dc';ctx.fillText('AUTO MALL',bx-10,bz-11);}
+        if(full){ctx.font=`bold ${Math.max(4.7,7/scale)}px sans-serif`;ctx.fillStyle='#f4f0dc';ctx.fillText('AUTO MALL',bx-10,bz-11);}
         continue;
       }
       if(parks.some(([px,pz])=>px===gx&&pz===gz)){
@@ -234,7 +238,7 @@ export function createCitySystems({scene,player,material}) {
         ctx.strokeStyle='#d5e0d5';ctx.lineWidth=.38;ctx.strokeRect(x-bw/2,z-bd/2,bw,bd);
       }
     }
-    taxiPassengers.forEach(p=>{ctx.beginPath();ctx.fillStyle='#ffc857';ctx.arc(p.destination.x,p.destination.z,3.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0c8';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.destination.x,p.destination.z,5.2,0,Math.PI*2);ctx.stroke();});
+    taxiPassengers.forEach(p=>{ctx.beginPath();ctx.strokeStyle='#ffc857';ctx.lineWidth=2/scale;ctx.setLineDash([5/scale,4/scale]);ctx.moveTo(pos.x,pos.z);ctx.lineTo(p.destination.x,p.destination.z);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.fillStyle='#ffc857';ctx.arc(p.destination.x,p.destination.z,3.6/scale,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0c8';ctx.lineWidth=1.2/scale;ctx.beginPath();ctx.arc(p.destination.x,p.destination.z,6/scale,0,Math.PI*2);ctx.stroke();});
     objectives.forEach((o,i)=>{if(i>=objectiveIndex){ctx.beginPath();ctx.fillStyle=i===objectiveIndex?'#d6ff55':'#a9bca1';ctx.arc(o.x,o.z,i===objectiveIndex?2.8:2,0,Math.PI*2);ctx.fill();ctx.strokeStyle=i===objectiveIndex?'#f4ffd0':'#e0e9d8';ctx.lineWidth=.75;ctx.beginPath();ctx.arc(o.x,o.z,4.2,0,Math.PI*2);ctx.stroke();}});
     ctx.strokeStyle='#e3e7d4';ctx.lineWidth=1.5;ctx.strokeRect(-504,-504,1008,1008);
     const heading=vehicle?vehicle.group.rotation.y:player.rotation.y;
@@ -346,10 +350,9 @@ export function createCitySystems({scene,player,material}) {
     }
     if(controlled){
       for(let i=taxiPassengers.length-1;i>=0;i--){
-        const passenger=taxiPassengers[i],step=Math.hypot(controlled.position.x-passenger.lastX,controlled.position.z-passenger.lastZ);
-        passenger.distance+=step;passenger.lastX=controlled.position.x;passenger.lastZ=controlled.position.z;
+        const passenger=taxiPassengers[i];
         if(Math.hypot(controlled.position.x-passenger.destination.x,controlled.position.z-passenger.destination.z)<6){
-          taxiEarnings+=Math.floor(passenger.distance*50);
+          taxiEarnings+=passenger.fare;
           passenger.ring.removeFromParent();passenger.beam.removeFromParent();
           passenger.npc.group.position.set(passenger.destination.x,0,passenger.destination.z);passenger.npc.group.visible=true;passenger.npc.taxiEligible=false;passenger.npc.panicUntil=0;
           taxiPassengers.splice(i,1);
@@ -364,5 +367,5 @@ export function createCitySystems({scene,player,material}) {
     markers.forEach((m,i)=>{const active=i===objectiveIndex;m.ring.visible=active;m.beam.visible=active;if(active){m.ring.rotation.z+=dt*.65;m.beam.material.opacity=.13+Math.sin(performance.now()*.002)*.06;}});
     drawMap(vehicle);
   }
-  return {update,collidePlayer,collideVehicle,getTaxiOffer,boardTaxiPassenger,getTaxiCount,consumeTaxiEarnings};
+  return {update,collidePlayer,collideVehicle,getTaxiOffer,boardTaxiPassenger,getTaxiCount,getTaxiInfo,consumeTaxiEarnings};
 }
