@@ -363,7 +363,7 @@ function softBoxGeometry(width,height,depth,radius=.05){
 }
 function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
- const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
+ const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),grilleChrome=material(0xb9c4c5,.24,.82),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const bodyWidth=style.body[0],bodyLength=style.body[2];
  const paint=new THREE.MeshPhysicalMaterial({color,roughness:.26,metalness:.38,clearcoat:1,clearcoatRoughness:.16});
   const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.16,metalness:.12,transparent:true,opacity:.52,clearcoat:.9,depthWrite:false,side:THREE.DoubleSide});
@@ -421,7 +421,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
  if(styleIndex===8){addDetail(new THREE.BoxGeometry(.48,.16,.28),chrome,[0,1.18,style.cabinZ]);}
  if(styleIndex===9){addDetail(new THREE.BoxGeometry(.7,.045,.12),material(0x39c8ce,.3,.25),[0,.02,-bodyLength/2-.04]);}
  if(styleIndex===10){
-  const kidneyMat=material(0x101719,.32,.22),grilleChrome=material(0xb9c4c5,.24,.82),intakeMat=material(0x111719,.62,.18);
+  const kidneyMat=material(0x101719,.32,.22),intakeMat=material(0x111719,.62,.18);
   // Twin kidney grille with a slim bright divider and sculpted lower air intakes.
   for(const side of [-1,1]){
    const kidney=addDetail(softBoxGeometry(.48,.27,.075,.09),kidneyMat,[side*.265,-.025,-bodyLength/2-.055]);
