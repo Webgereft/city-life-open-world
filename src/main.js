@@ -572,16 +572,16 @@ updateEndlessRoads(player.position);
 // Parked cars are original low-poly procedural models.
 const cars=[],colors=[0xd85e48,0xe0c85f,0x4e7d9c,0xe5e7e2,0x52665c,0x323d48,0x8c4f83,0x287a68,0x9a6a3d,0x4c5f9a];
 const carStyles=[
- {name:'CITY COMPACT',body:[1.94,.54,3.78],cabin:[1.53,.61,1.68],cabinZ:-.12,roof:[1.48,.11,1.42],roofZ:-.12,hood:[1.62,.12,.82],hoodZ:-1.35,trunk:[1.58,.11,.48],trunkZ:1.55,wheel:.31},
- {name:'EXECUTIVE SEDAN',body:[2.04,.58,4.12],cabin:[1.66,.72,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
- {name:'SPORT COUPE',body:[2.02,.48,4.18],cabin:[1.58,.52,1.62],cabinZ:-.2,roof:[1.55,.1,1.35],roofZ:-.2,hood:[1.76,.11,1.28],hoodZ:-1.28,trunk:[1.68,.1,.56],trunkZ:1.58,wheel:.35},
- {name:'URBAN SUV',body:[2.12,.72,4.28],cabin:[1.78,.82,2.05],cabinZ:-.12,roof:[1.75,.13,1.9],roofZ:-.12,hood:[1.82,.15,1.02],hoodZ:-1.38,trunk:[1.78,.14,.7],trunkZ:1.58,wheel:.39},
- {name:'PICKUP 4X4',body:[2.08,.64,4.45],cabin:[1.7,.74,1.62],cabinZ:-.72,roof:[1.68,.12,1.48],roofZ:-.72,hood:[1.78,.14,1.05],hoodZ:-1.42,trunk:[1.78,.12,.5],trunkZ:1.73,wheel:.38},
- {name:'CITY VAN',body:[2.08,.7,4.35],cabin:[1.78,.9,2.32],cabinZ:-.12,roof:[1.76,.13,2.18],roofZ:-.12,hood:[1.7,.13,.72],hoodZ:-1.48,trunk:[1.8,.14,.55],trunkZ:1.68,wheel:.36},
- {name:'MUSCLE GT',body:[2.08,.62,4.35],cabin:[1.58,.58,1.62],cabinZ:.02,roof:[1.55,.11,1.42],roofZ:.02,hood:[1.82,.16,1.35],hoodZ:-1.32,trunk:[1.7,.12,.62],trunkZ:1.62,wheel:.37},
- {name:'SPORT WAGON',body:[2.02,.58,4.3],cabin:[1.68,.7,2.35],cabinZ:.02,roof:[1.65,.12,2.15],roofZ:.02,hood:[1.72,.13,.95],hoodZ:-1.38,trunk:[1.72,.13,.72],trunkZ:1.63,wheel:.34},
- {name:'CITY TAXI',body:[2.04,.6,4.12],cabin:[1.66,.75,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
- {name:'ELECTRIC GT',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35},
+ {name:'MERCEDES-BENZ A-CLASS',body:[1.94,.54,3.78],cabin:[1.53,.61,1.68],cabinZ:-.12,roof:[1.48,.11,1.42],roofZ:-.12,hood:[1.62,.12,.82],hoodZ:-1.35,trunk:[1.58,.11,.48],trunkZ:1.55,wheel:.31},
+ {name:'MERCEDES-BENZ C-CLASS',body:[2.04,.58,4.12],cabin:[1.66,.72,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
+ {name:'MERCEDES-AMG GT COUPE',body:[2.02,.48,4.18],cabin:[1.58,.52,1.62],cabinZ:-.2,roof:[1.55,.1,1.35],roofZ:-.2,hood:[1.76,.11,1.28],hoodZ:-1.28,trunk:[1.68,.1,.56],trunkZ:1.58,wheel:.35},
+ {name:'MERCEDES-BENZ GLC SUV',body:[2.12,.72,4.28],cabin:[1.78,.82,2.05],cabinZ:-.12,roof:[1.75,.13,1.9],roofZ:-.12,hood:[1.82,.15,1.02],hoodZ:-1.38,trunk:[1.78,.14,.7],trunkZ:1.58,wheel:.39},
+ {name:'MERCEDES-BENZ G-CLASS',body:[2.08,.64,4.45],cabin:[1.7,.74,1.62],cabinZ:-.72,roof:[1.68,.12,1.48],roofZ:-.72,hood:[1.78,.14,1.05],hoodZ:-1.42,trunk:[1.78,.12,.5],trunkZ:1.73,wheel:.38},
+ {name:'MERCEDES-BENZ V-CLASS',body:[2.08,.7,4.35],cabin:[1.78,.9,2.32],cabinZ:-.12,roof:[1.76,.13,2.18],roofZ:-.12,hood:[1.7,.13,.72],hoodZ:-1.48,trunk:[1.8,.14,.55],trunkZ:1.68,wheel:.36},
+ {name:'MERCEDES-AMG GT 4-DOOR',body:[2.08,.62,4.35],cabin:[1.58,.58,1.62],cabinZ:.02,roof:[1.55,.11,1.42],roofZ:.02,hood:[1.82,.16,1.35],hoodZ:-1.32,trunk:[1.7,.12,.62],trunkZ:1.62,wheel:.37},
+ {name:'MERCEDES-BENZ E-CLASS ESTATE',body:[2.02,.58,4.3],cabin:[1.68,.7,2.35],cabinZ:.02,roof:[1.65,.12,2.15],roofZ:.02,hood:[1.72,.13,.95],hoodZ:-1.38,trunk:[1.72,.13,.72],trunkZ:1.63,wheel:.34},
+ {name:'MERCEDES-BENZ E-CLASS TAXI',body:[2.04,.6,4.12],cabin:[1.66,.75,2.05],cabinZ:-.18,roof:[1.62,.12,1.78],roofZ:-.18,hood:[1.72,.13,1.05],hoodZ:-1.34,trunk:[1.7,.12,.72],trunkZ:1.48,wheel:.34},
+ {name:'MERCEDES-BENZ EQS',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35},
  {name:'BMW SPORT SEDAN',body:[2.08,.57,4.62],cabin:[1.72,.66,2.12],cabinZ:-.13,roof:[1.68,.105,1.9],roofZ:-.13,hood:[1.82,.12,1.32],hoodZ:-1.48,trunk:[1.78,.11,.62],trunkZ:1.72,wheel:.37},
  {name:'PEYKAN STATION WAGON',body:[2.02,.58,4.62],cabin:[1.68,.76,2.92],cabinZ:.12,roof:[1.64,.12,2.78],roofZ:.12,hood:[1.72,.12,.92],hoodZ:-1.55,trunk:[1.7,.12,.72],trunkZ:1.83,wheel:.34},
  {name:'CITY TRANSIT BUS',body:[2.48,.92,8.4],cabin:[2.22,1.42,6.65],cabinZ:.05,roof:[2.18,.13,6.35],roofZ:.05,hood:[2.25,.18,1.05],hoodZ:-3.45,trunk:[2.25,.16,.42],trunkZ:3.85,wheel:.49}
@@ -641,6 +641,38 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*.94,.16,.14),chrome);frontBumper.position.set(0,-.16,-bodyLength/2);bodyVisual.add(frontBumper);
  const rearBumper=frontBumper.clone();rearBumper.position.z=bodyLength/2;bodyVisual.add(rearBumper);
  const grille=new THREE.Mesh(new THREE.BoxGeometry(.72,.18,.035),carTrimMaterial);grille.position.set(0,-.02,-bodyLength/2-.015);bodyVisual.add(grille);
+ // Mercedes-inspired front signatures and class-specific grille treatment.
+ const mercedesClass=styleIndex>=0&&styleIndex<=9;
+ if(mercedesClass){
+  const emblem=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,32),chrome);
+  emblem.rotation.x=Math.PI/2;emblem.position.set(0,.19,-bodyLength/2-.105);bodyVisual.add(emblem);
+  for(let arm=0;arm<3;arm++){
+   const a=arm*Math.PI*2/3-Math.PI/2;
+   const spoke=new THREE.Mesh(new THREE.BoxGeometry(.025,.19,.025),chrome);
+   spoke.position.set(Math.sin(a)*.045,.19+Math.cos(a)*.045,-bodyLength/2-.13);
+   spoke.rotation.z=-a;bodyVisual.add(spoke);
+  }
+  if(styleIndex===2||styleIndex===6){
+   for(let n=0;n<11;n++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.31,.035),chrome);bar.position.set((n-5)*.09,-.035,-bodyLength/2-.075);bodyVisual.add(bar);}
+   const lowerIntake=new THREE.Mesh(new THREE.BoxGeometry(1.48,.15,.06),carTrimMaterial);lowerIntake.position.set(0,-.245,-bodyLength/2-.06);bodyVisual.add(lowerIntake);
+  }else if(styleIndex===4){
+   const gFrame=new THREE.Mesh(new THREE.BoxGeometry(.9,.48,.08),chrome);gFrame.position.set(0,-.015,-bodyLength/2-.07);bodyVisual.add(gFrame);
+   const gMesh=new THREE.Mesh(new THREE.BoxGeometry(.78,.36,.045),carTrimMaterial);gMesh.position.set(0,-.015,-bodyLength/2-.12);bodyVisual.add(gMesh);
+   for(let n=0;n<3;n++){const bar=new THREE.Mesh(new THREE.BoxGeometry(.035,.32,.025),chrome);bar.position.set((n-1)*.23,-.015,-bodyLength/2-.15);bodyVisual.add(bar);}
+  }else if(styleIndex===9){
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(1.12,.35,.045),material(0x18272e,.22,.35));panel.position.set(0,-.02,-bodyLength/2-.065);bodyVisual.add(panel);
+   for(let n=0;n<9;n++){const pixel=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.02),chrome);pixel.position.set((n-4)*.105,-.02,-bodyLength/2-.095);bodyVisual.add(pixel);}
+  }else{
+   const width=styleIndex===3?1.02:.82;
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(width,.36,.065),chrome);frame.position.set(0,-.025,-bodyLength/2-.06);bodyVisual.add(frame);
+   const inner=new THREE.Mesh(new THREE.BoxGeometry(width-.09,.27,.04),carTrimMaterial);inner.position.set(0,-.025,-bodyLength/2-.105);bodyVisual.add(inner);
+   for(let n=0;n<3;n++){const bar=new THREE.Mesh(new THREE.BoxGeometry(width-.14,.018,.02),chrome);bar.position.set(0,-.12+n*.095,-bodyLength/2-.13);bodyVisual.add(bar);}
+  }
+  if(styleIndex===4){
+   const spare=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.2,32),carTrimMaterial);spare.rotation.x=Math.PI/2;spare.position.set(0,.35,bodyLength/2+.18);bodyVisual.add(spare);
+   const spareHub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.22,24),chrome);spareHub.rotation.x=Math.PI/2;spareHub.position.set(0,.35,bodyLength/2+.2);bodyVisual.add(spareHub);
+  }
+ }
  const ledWhite=new THREE.MeshStandardMaterial({color:0xeaf5ff,emissive:0xd9efff,emissiveIntensity:1.15,roughness:.2});
  const ledRed=new THREE.MeshStandardMaterial({color:0xff554b,emissive:0xa91610,emissiveIntensity:.72,roughness:.24});
  const amber=new THREE.MeshStandardMaterial({color:0xffb64a,emissive:0xb95a08,emissiveIntensity:.65,roughness:.28});
@@ -681,7 +713,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const addDetail=(geometry,mat,position)=>{const mesh=new THREE.Mesh(geometry,mat);mesh.position.set(position[0],position[1],position[2]);bodyVisual.add(mesh);return mesh;};
  if(styleIndex===2||styleIndex===6){addDetail(new THREE.BoxGeometry(1.42,.09,.16),carTrimMaterial,[0,.78,bodyLength*.43]);addDetail(new THREE.BoxGeometry(.12,.22,.16),carTrimMaterial,[-.57,.67,bodyLength*.43]);addDetail(new THREE.BoxGeometry(.12,.22,.16),carTrimMaterial,[.57,.67,bodyLength*.43]);}
  if(styleIndex===3||styleIndex===4){for(const side of [-1,1])addDetail(new THREE.BoxGeometry(.07,.1,bodyLength*.64),chrome,[side*(bodyWidth*.36),1.68,0]);}
- if(styleIndex===4){addDetail(new THREE.BoxGeometry(1.52,.12,1.05),carTrimMaterial,[0,.94,1.28]);addDetail(new THREE.BoxGeometry(1.42,.08,.92),material(0x343b3c,.8,.08),[0,.87,1.28]);}
+ if(styleIndex===4){addDetail(new THREE.BoxGeometry(1.82,.08,2.55),carTrimMaterial,[0,1.35,.02]);addDetail(new THREE.BoxGeometry(1.68,.045,2.38),material(0x202a30,.8,.08),[0,1.405,.02]);}
  if(styleIndex===5){addDetail(new THREE.BoxGeometry(1.68,.08,1.7),carTrimMaterial,[0,1.55,.58]);}
  if(styleIndex===8){addDetail(new THREE.BoxGeometry(.48,.16,.28),chrome,[0,1.18,style.cabinZ]);}
  if(styleIndex===9){addDetail(new THREE.BoxGeometry(.7,.045,.12),material(0x39c8ce,.3,.25),[0,.02,-bodyLength/2-.04]);}
