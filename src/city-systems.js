@@ -112,6 +112,15 @@ export function createCitySystems({scene,player,material}) {
     const parks=[[-1,1],[1,-1],[3,-2],[-3,2],[-4,-3],[4,3]];
     for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
       const bx=gx*36+18,bz=gz*36+18;if(gx===-1&&gz===0)continue;
+      const landmark= gx===0&&gz===0?['CAPITOL','#b99a58','★']:gx===2&&gz===1?['CATHEDRAL','#a9a8bd','✦']:gx===1&&gz===-3?['FINANCE','#4f8795','▥']:gx===-2&&gz===-1?['STADIUM','#9c7658','◉']:gx===3&&gz===0?['CENTRAL STATION','#a7a28f','▰']:null;
+      if(landmark){
+        ctx.fillStyle='#344a4b';ctx.fillRect(bx-17,bz-17,34,34);
+        ctx.fillStyle=landmark[1];ctx.fillRect(bx-8,bz-8,16,16);
+        ctx.strokeStyle='#e7e2ca';ctx.lineWidth=1.1;ctx.strokeRect(bx-9,bz-9,18,18);
+        ctx.fillStyle='#fff4d2';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(landmark[2],bx,bz+4);ctx.textAlign='start';
+        if(full){ctx.font='bold 4.7px sans-serif';ctx.fillStyle='#f4f0dc';ctx.fillText(landmark[0],bx-10,bz-11);}
+        continue;
+      }
       if(parks.some(([px,pz])=>px===gx&&pz===gz)){
         ctx.fillStyle='#527b55';ctx.fillRect(bx-10,bz-10,20,20);
         ctx.strokeStyle='#91b477';ctx.lineWidth=.8;ctx.strokeRect(bx-9.5,bz-9.5,19,19);
@@ -134,7 +143,15 @@ export function createCitySystems({scene,player,material}) {
     ctx.strokeStyle='#e3e7d4';ctx.lineWidth=1.5;ctx.strokeRect(-199,-199,398,398);
     const heading=vehicle?vehicle.group.rotation.y:player.rotation.y;
     ctx.save();ctx.translate(pos.x,pos.z);ctx.rotate(-heading);ctx.fillStyle='#f6ffdf';ctx.strokeStyle='#17251d';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,-6.2);ctx.lineTo(4.5,5);ctx.lineTo(0,3.2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-    if(full){ctx.font='bold 5px sans-serif';ctx.fillStyle='#e9f1dc';ctx.fillText('CITY LIFE  /  OPEN WORLD',-195,-202);ctx.fillStyle='#d6ff55';ctx.fillText('N ↑',178,-194);}
+    if(full){
+      ctx.font='bold 5px sans-serif';ctx.fillStyle='#e9f1dc';ctx.fillText('CAPITAL CITY  /  OPEN WORLD',-195,-202);
+      ctx.fillStyle='#d6ff55';ctx.fillText('N ↑',178,-194);
+      ctx.font='bold 4.5px sans-serif';ctx.fillStyle='#d8d2bb';ctx.fillText('CIVIC QUARTER',-172,-132);
+      ctx.fillStyle='#9ec4d0';ctx.fillText('FINANCIAL DISTRICT',35,-118);
+      ctx.fillStyle='#a7c58c';ctx.fillText('GARDEN DISTRICT',-170,126);
+      ctx.fillStyle='#d8b98a';ctx.fillText('CULTURE & SPORTS',-165,-35);
+      ctx.fillStyle='#e9f1dc';ctx.textAlign='right';ctx.fillText('PARKS  •  LANDMARKS  •  TRANSIT',195,202);ctx.textAlign='start';
+    }
     ctx.restore();
   }
   function collidePlayer(player){
