@@ -97,7 +97,7 @@ function updateGround(position){
  }
 }
 // Endless tiled road grid: road segments are recycled around the player.
-const roads=Array.from({length:11},(_,i)=>(i-5)*36);
+const roads=Array.from({length:15},(_,i)=>(i-7)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
 // Recycled, instanced lane markings: dashed center divider plus continuous white edge lines.
 const markingMaterial=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.88,metalness:0});
@@ -242,7 +242,7 @@ function addCapitalLandmark(kind,cx,cz){
  }
 }
 const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'}];
-for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
+for(let gx=-7;gx<=6;gx++)for(let gz=-7;gz<=6;gz++){
  const cx=gx*36+18,cz=gz*36+18;
  if(gx===-4&&gz===0){
   block(cx,-.025,cz,30,.16,30,material(0x44494a,.94),false);
