@@ -249,6 +249,16 @@ for(const x of [-26,-10])for(const z of [11,25])block(x,2.2,z,.35,4.4,.35,materi
 const garageSign=block(-18,5.15,9.85,8,1.1,.18,material(0xd6ff55,.4,.1),false);
 const garagePad=new THREE.Mesh(new THREE.TorusGeometry(5.2,.12,8,48),new THREE.MeshStandardMaterial({color:0xd6ff55,emissive:0x354b08}));garagePad.rotation.x=Math.PI/2;garagePad.position.set(-18,.16,18);scene.add(garagePad);
 const garageLights=new THREE.PointLight(0xd6ffb2,18,28);garageLights.position.set(-18,5,18);scene.add(garageLights);
+// Freight depot: a compact loading warehouse beside the downtown road.
+const freightDepotPosition=new THREE.Vector3(-180,0,18);
+const freightWall=material(0x687a80,.82,.12),freightRoof=material(0x293a42,.48,.42),freightAccent=material(0xd6ff55,.42,.15);
+block(-180,2.4,28,17,4.8,12,freightWall,false);
+block(-180,4.95,28,17.4,.22,12.4,freightRoof,false);
+block(-180,2.0,21.88,7.2,3.8,.12,material(0x24343b,.48,.3),false);
+block(-180,4.75,21.78,10,.72,.16,freightAccent,false);
+worldCollision.addBox(-180,28,17,12);
+for(const x of [-187.8,-172.2])block(x,2.45,21.7,.22,4.8,.22,freightRoof,false);
+const freightBayLight=new THREE.PointLight(0xd6ffb2,12,24);freightBayLight.position.set(-180,4.5,22);scene.add(freightBayLight);
 
 let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const facadeMap=makeSurfaceMap('#e5e3dd',912,6,24000,1024);facadeMap.repeat.set(2,2);
@@ -584,7 +594,8 @@ const carStyles=[
  {name:'MERCEDES-BENZ EQS',body:[2.02,.52,4.22],cabin:[1.68,.62,1.92],cabinZ:-.08,roof:[1.65,.1,1.72],roofZ:-.08,hood:[1.72,.1,1.02],hoodZ:-1.35,trunk:[1.7,.1,.62],trunkZ:1.58,wheel:.35},
  {name:'BMW SPORT SEDAN',body:[2.08,.57,4.62],cabin:[1.72,.66,2.12],cabinZ:-.13,roof:[1.68,.105,1.9],roofZ:-.13,hood:[1.82,.12,1.32],hoodZ:-1.48,trunk:[1.78,.11,.62],trunkZ:1.72,wheel:.37},
  {name:'PEYKAN STATION WAGON',body:[2.02,.58,4.62],cabin:[1.68,.76,2.92],cabinZ:.12,roof:[1.64,.12,2.78],roofZ:.12,hood:[1.72,.12,.92],hoodZ:-1.55,trunk:[1.7,.12,.72],trunkZ:1.83,wheel:.34},
- {name:'CITY TRANSIT BUS',body:[2.48,.92,8.4],cabin:[2.22,1.42,6.65],cabinZ:.05,roof:[2.18,.13,6.35],roofZ:.05,hood:[2.25,.18,1.05],hoodZ:-3.45,trunk:[2.25,.16,.42],trunkZ:3.85,wheel:.49}
+ {name:'CITY TRANSIT BUS',body:[2.48,.92,8.4],cabin:[2.22,1.42,6.65],cabinZ:.05,roof:[2.18,.13,6.35],roofZ:.05,hood:[2.25,.18,1.05],hoodZ:-3.45,trunk:[2.25,.16,.42],trunkZ:3.85,wheel:.49},
+ {name:'HEAVY FREIGHT SEMI-TRUCK',body:[2.5,1.02,6.6],cabin:[2.24,1.25,2.7],cabinZ:-1.55,roof:[2.18,.14,2.5],roofZ:-1.55,hood:[2.16,.2,1.1],hoodZ:-2.72,trunk:[2.25,.16,.6],trunkZ:2.9,wheel:.5}
 ];
 function softBoxGeometry(width,height,depth,radius=.05){
  const w=width/2,h=height/2,r=Math.min(radius,width*.22,height*.22);
@@ -594,6 +605,27 @@ function softBoxGeometry(width,height,depth,radius=.05){
  shape.quadraticCurveTo(-w,h,-w,h-r);shape.lineTo(-w,-h+r);shape.quadraticCurveTo(-w,-h,-w+r,-h);
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:Math.max(.05,depth-radius*1.4),bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:r*.45,bevelThickness:r*.45,curveSegments:4});
  geometry.translate(0,0,-depth/2);geometry.computeVertexNormals();return geometry;
+}
+function makeFreightTrailer(){
+ const trailer=new THREE.Group(),boxMat=material(0xd9e1e2,.58,.18),frameMat=material(0x303a40,.62,.48),edgeMat=material(0x9ca9aa,.42,.55),rubber=material(0x171b1e,.95);
+ const part=(w,h,d,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;trailer.add(m);return m;};
+ part(2.42,.34,8.25,0,.78,0,frameMat);
+ part(2.5,2.95,8.05,0,2.38,0,boxMat);
+ part(2.56,.12,8.12,0,3.91,0,edgeMat);
+ for(const side of [-1,1]){
+  for(let z=-3.65;z<=3.66;z+=.72)part(.045,2.88,.055,side*1.265,2.38,z,edgeMat);
+  part(.06,.12,8.1,side*1.27,.91,0,edgeMat);
+ }
+ part(2.48,2.9,.12,0,2.38,-4.08,frameMat);
+ for(let side of [-1,1])part(.045,2.7,.05,side*1.02,2.38,4.12,edgeMat);
+ part(2.05,.08,.08,0,3.8,4.13,edgeMat);
+ for(const x of [-1.18,1.18])for(const z of [1.55,2.75,3.95]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.22,20),rubber);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;trailer.add(wheel);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.235,16),edgeMat);
+  hub.rotation.z=Math.PI/2;hub.position.set(x,.48,z);trailer.add(hub);
+ }
+ return trailer;
 }
 function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
@@ -940,7 +972,9 @@ function makeCar(x,z,angle,color,styleIndex=1){
   tire.userData.suspension={baseY:0,offset:0,velocity:0,front:wz<0,side:wx};
   wheels.push(tire);
  }
- const vehicle={group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name,styleIndex,owned:false};cars.push(vehicle);return vehicle;
+ const vehicle={group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name,styleIndex,owned:false};
+ if(styleIndex===13){vehicle.trailer={group:makeFreightTrailer(),yaw:angle};const anchor=new THREE.Vector3(0,0,3.8);g.localToWorld(anchor);vehicle.trailer.group.position.set(anchor.x+Math.sin(angle)*4.3,0,anchor.z+Math.cos(angle)*4.3);vehicle.trailer.group.rotation.y=angle;}
+ cars.push(vehicle);return vehicle;
 }
 [[4.8,4,0],[-42,14,Math.PI],[-28,-65,Math.PI/2],[-10,22,0],[18,-48,Math.PI/2],[44,18,Math.PI],[64,-26,0],[-80,45,Math.PI/2],[82,54,Math.PI/2],[12,78,0],[-48,82,Math.PI],[48,-82,0],[88,-72,Math.PI/2],[-88,-82,0]].forEach((p,i)=>makeCar(...p,i===0?0xb9c0c3:colors[(i-1)%colors.length],i===0?10:(i-1)%10));
 cars[0].owned=true;
