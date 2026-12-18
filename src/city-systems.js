@@ -170,7 +170,7 @@ export function createCitySystems({scene,player,material}) {
   refreshObjective();
   const map=document.querySelector('#minimap'),ctx=map?.getContext('2d'),mapPanel=document.querySelector('#map-panel');
   if(map){
-    map.width=600;map.height=600;
+    map.width=600;map.height=600;map.dataset.zoom='1';
     map.setAttribute('role','button');map.setAttribute('tabindex','0');
     map.setAttribute('aria-label','Tap to enlarge the city map. Tap again to close.');
     const toggleMap=()=>{
@@ -181,6 +181,8 @@ export function createCitySystems({scene,player,material}) {
       if(label)label.textContent=expanded?'● TAP TO CLOSE':'● TAP TO EXPAND';
     };
     map.addEventListener('click',toggleMap);
+    document.querySelector('#map-zoom-in')?.addEventListener('click',e=>{e.stopPropagation();map.dataset.zoom=String(Math.min(2.4,Number(map.dataset.zoom||1)+.2));});
+    document.querySelector('#map-zoom-out')?.addEventListener('click',e=>{e.stopPropagation();map.dataset.zoom=String(Math.max(.6,Number(map.dataset.zoom||1)-.2));});
     map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap();}});
   }
   function drawMap(vehicle){
@@ -242,7 +244,7 @@ export function createCitySystems({scene,player,material}) {
     objectives.forEach((o,i)=>{if(i>=objectiveIndex){ctx.beginPath();ctx.fillStyle=i===objectiveIndex?'#d6ff55':'#a9bca1';ctx.arc(o.x,o.z,i===objectiveIndex?2.8:2,0,Math.PI*2);ctx.fill();ctx.strokeStyle=i===objectiveIndex?'#f4ffd0':'#e0e9d8';ctx.lineWidth=.75;ctx.beginPath();ctx.arc(o.x,o.z,4.2,0,Math.PI*2);ctx.stroke();}});
     ctx.strokeStyle='#e3e7d4';ctx.lineWidth=1.5;ctx.strokeRect(-504,-504,1008,1008);
     const heading=vehicle?vehicle.group.rotation.y:player.rotation.y;
-    ctx.save();ctx.translate(outsideCity?mapX:pos.x,outsideCity?mapZ:pos.z);ctx.rotate(-heading);ctx.fillStyle='#f6ffdf';ctx.strokeStyle='#17251d';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,-6.2);ctx.lineTo(4.5,5);ctx.lineTo(0,3.2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    ctx.save();ctx.translate(pos.x,pos.z);ctx.rotate(-heading);ctx.fillStyle='#f6ffdf';ctx.strokeStyle='#17251d';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(0,-6.2);ctx.lineTo(4.5,5);ctx.lineTo(0,3.2);ctx.lineTo(-4.5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     if(full){
       ctx.font='bold 5px sans-serif';ctx.fillStyle='#e9f1dc';ctx.fillText('CAPITAL CITY  /  OPEN WORLD',-195,-202);
       ctx.fillStyle='#d6ff55';ctx.fillText('N ↑',178,-194);
