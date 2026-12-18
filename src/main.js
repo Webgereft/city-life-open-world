@@ -290,7 +290,7 @@ function addCapitalLandmark(kind,cx,cz){
  }
 }
 const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'},{gx:-5,gz:-4,kind:'supertall'},{gx:5,gz:-4,kind:'milad'},{gx:-5,gz:4,kind:'azadi'}];
-for(let gx=-7;gx<=6;gx++)for(let gz=-7;gz<=6;gz++){
+for(let gx=-14;gx<=13;gx++)for(let gz=-14;gz<=13;gz++){
  const cx=gx*36+18,cz=gz*36+18;
  if(gx===-4&&gz===0){
   block(cx,-.025,cz,30,.16,30,material(0x44494a,.94),false);
@@ -332,6 +332,17 @@ for(let gx=-7;gx<=6;gx++)for(let gz=-7;gz<=6;gz++){
   }
  }
  }}
+// Closed city perimeter: visible architectural walls and collision barriers.
+const perimeterWallMat=material(0x687579,.88,.12),perimeterCapMat=material(0x9aa3a0,.72,.18);
+for(const [x,z,w,d] of [[0,-510,1024,3],[0,510,1024,3],[-510,0,3,1024],[510,0,3,1024]]){
+ block(x,6.5,z,w,13,d,perimeterWallMat,false);
+ block(x,13.1,z,w,.35,d+0.25,perimeterCapMat,false);
+ worldCollision.addBox(x,z,w,d);
+}
+for(let p=-480;p<=480;p+=48){
+ for(const [x,z] of [[p,-510],[p,510]])block(x,7.2,z,1.1,14.4,4.2,perimeterCapMat,false);
+ for(const [x,z] of [[-510,p],[510,p]])block(x,7.2,z,4.2,14.4,1.1,perimeterCapMat,false);
+}
 // Batched facade detailing keeps draw calls low while adding depth to city architecture.
 const facadeTrimMaterial=new THREE.MeshStandardMaterial({color:0xc2c0b5,roughness:.72,metalness:.08});
 const facadeDetailGeometry=new THREE.BoxGeometry(1,1,1);
