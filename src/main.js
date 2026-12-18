@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createCitySystems } from './city-systems.js?v=taxi-stands-914e00a';
+import { createCitySystems } from './city-systems.js?v=taxi-fare-9ccd429';
 import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js';
 import { createWorldCollision } from './world-collision.js';
 
@@ -708,7 +708,7 @@ $('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c
 $('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0xe6c85b));
 $('#taxi-action')?.addEventListener('click',()=>{
  if(!driving||!car)return;
- if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount();$('#taxi-status').textContent='Passenger aboard · '+count+'/4 seats · Follow the gold marker.';say('Passenger picked up','Drive to the gold destination marker. Fare: 50 T per metre.');}
+ if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/4 · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
 });
 $('#garage-close').addEventListener('click',garageClose);
 $('#garage-touch')?.addEventListener('click',garageOpen);
