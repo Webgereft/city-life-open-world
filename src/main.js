@@ -356,10 +356,10 @@ function addCommercialBlock(cx,cz,shops){
   block(x,h/2,z,w,h,d,facade,!mobileGraphics);worldCollision.addBox(x,z,w,d);
   block(x,h-.16,z,w+.22,.32,d+.22,shopTrimMat,false);
   block(x,.32,z,w+.12,.64,d+.12,shopTrimMat,false);
-  block(x-1.42,2.75,front-.075,2.75,2.85,.13,glass,false);
-  block(x+1.42,2.75,front-.075,2.75,2.85,.13,glass,false);
-  block(x,2.05,front-.105,1.25,4.1,.16,shopFrameMat,false);
-  block(x,2.12,front-.2,1.02,3.55,.055,glass,false);
+  block(x-2.12,2.75,front-.075,2.12,2.85,.13,glass,false);
+  block(x+2.12,2.75,front-.075,2.12,2.85,.13,glass,false);
+  block(x,2.05,front-.105,1.52,4.1,.16,shopFrameMat,false);
+  block(x,2.12,front-.2,1.28,3.55,.055,glass,false);
   block(x+.38,2.05,front-.245,.07,.07,.035,shopAwningMats[3],false);
   for(const side of [-1,1]){
    block(x+side*2.83,2.75,front-.16,.12,3.05,.2,shopFrameMat,false);
