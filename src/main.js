@@ -191,7 +191,7 @@ function updateEndlessRoads(position){
  for(let i=0;i<21;i++){
   const vx=(ix+i-10)*36,vz=(iz+i-10)*36;
   for(let seg=0;seg<20;seg++){
-   const z=chunkZ-342+seg*36+18,x=chunkX-342+seg*36+18;
+   const z=chunkZ-342+seg*36,x=chunkX-342+seg*36;
    for(const side of [-1,1]){
     sidewalkDummy.position.set(vx+side*7,-.005,z);sidewalkDummy.rotation.set(0,0,0);sidewalkDummy.updateMatrix();sidewalkV.setMatrixAt(sv++,sidewalkDummy.matrix);
     sidewalkDummy.position.set(x,-.005,vz+side*7);sidewalkDummy.updateMatrix();sidewalkH.setMatrixAt(sh++,sidewalkDummy.matrix);
@@ -586,23 +586,23 @@ function makeCar(x,z,angle,color,styleIndex=1){
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.235,40,1,false),tireMat);
   tire.rotation.z=Math.PI/2;wheel.add(tire);
   const sidewallMat=material(0x24292c,.9,.02);
-  const outerX=Math.sign(wx)*.108;
+  const outerX=Math.sign(wx)*.085;
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.69,wheelRadius*.69,.035,32),chrome);
   rim.rotation.z=Math.PI/2;rim.position.x=outerX;wheel.add(rim);
   const disc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.52,wheelRadius*.52,.012,32),material(0x727b80,.42,.72));
-  disc.rotation.z=Math.PI/2;disc.position.x=outerX-Math.sign(wx)*.024;wheel.add(disc);
+  disc.rotation.z=Math.PI/2;disc.position.x=outerX-Math.sign(wx)*.021;wheel.add(disc);
   const sidewall=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.82,.018,7,36),sidewallMat);
   sidewall.rotation.y=Math.PI/2;sidewall.position.x=outerX+Math.sign(wx)*.012;wheel.add(sidewall);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.022,20),carTrimMaterial);
-  hub.rotation.z=Math.PI/2;hub.position.x=outerX+Math.sign(wx)*.024;wheel.add(hub);
+  hub.rotation.z=Math.PI/2;hub.position.x=outerX+Math.sign(wx)*.017;wheel.add(hub);
   const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.012,20),chrome);
-  hubCap.rotation.z=Math.PI/2;hubCap.position.x=outerX+Math.sign(wx)*.037;wheel.add(hubCap);
+  hubCap.rotation.z=Math.PI/2;hubCap.position.x=outerX+Math.sign(wx)*.028;wheel.add(hubCap);
   if(styleIndex===10){
    const spokeMat=material(0xc5ccce,.24,.82);
    for(let spoke=0;spoke<10;spoke++){
     const a=spoke*Math.PI/5;
     const bar=new THREE.Mesh(new THREE.BoxGeometry(.025,.19,.035),spokeMat);
-    bar.position.set(outerX+Math.sign(wx)*.012,.38===0?0:Math.cos(a)*wheelRadius*.35,Math.sin(a)*wheelRadius*.35);
+    bar.position.set(outerX+Math.sign(wx)*.008,Math.cos(a)*wheelRadius*.35,Math.sin(a)*wheelRadius*.35);
     bar.rotation.x=-a;wheel.add(bar);
    }
   }
