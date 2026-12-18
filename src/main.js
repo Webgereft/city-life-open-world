@@ -14,13 +14,28 @@ const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>
 renderer.setPixelRatio(renderPixelRatio());renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+// A small procedural studio/city-sky environment gives glass and metallic paint something to reflect.
+const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
+const envCtx=envCanvas.getContext('2d');
+const envGradient=envCtx.createLinearGradient(0,0,0,256);
+envGradient.addColorStop(0,'#263b58');envGradient.addColorStop(.38,'#a9c5d0');envGradient.addColorStop(.62,'#d7d4c7');envGradient.addColorStop(1,'#39434a');
+envCtx.fillStyle=envGradient;envCtx.fillRect(0,0,512,256);
+for(const panel of [{x:38,y:74,w:86,h:30},{x:184,y:54,w:112,h:42},{x:365,y:88,w:94,h:26},{x:145,y:154,w:72,h:12}]){
+ const glow=envCtx.createLinearGradient(panel.x,panel.y,panel.x,panel.y+panel.h);
+ glow.addColorStop(0,'rgba(255,255,255,.92)');glow.addColorStop(1,'rgba(255,255,255,.08)');
+ envCtx.fillStyle=glow;envCtx.fillRect(panel.x,panel.y,panel.w,panel.h);
+}
+const cityEnvironment=new THREE.CanvasTexture(envCanvas);
+cityEnvironment.mapping=THREE.EquirectangularReflectionMapping;
+cityEnvironment.colorSpace=THREE.SRGBColorSpace;cityEnvironment.needsUpdate=true;
+scene.environment=cityEnvironment;
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
 const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
 const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-54;sun.shadow.camera.right=54;sun.shadow.camera.top=54;sun.shadow.camera.bottom=-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
-const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.24,metalness:.12,clearcoat:.8,clearcoatRoughness:.16,emissive:0xffc979,emissiveIntensity:.06});
+const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.2,metalness:.2,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.05,emissive:0xffc979,emissiveIntensity:.06});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 
@@ -230,7 +245,7 @@ let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const facadeMap=makeSurfaceMap('#e5e3dd',912,6,24000,1024);facadeMap.repeat.set(2,2);
 const facadeBump=makeSurfaceMap('#808080',913,8,22000,1024);facadeBump.repeat.set(2,2);
 const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>{const m=material(c,.9,.025);m.map=facadeMap;m.bumpMap=facadeBump;m.bumpScale=.028;m.needsUpdate=true;return m;});
-const glass=new THREE.MeshPhysicalMaterial({color:0x9ac4d0,roughness:.24,metalness:.12,clearcoat:.65,clearcoatRoughness:.18});
+const glass=new THREE.MeshPhysicalMaterial({color:0x9ac4d0,roughness:.19,metalness:.2,clearcoat:.8,clearcoatRoughness:.14,envMapIntensity:1.15});
 const windowTransforms=[];
 const facadeDetailTransforms=[];
 // Capital landmarks: distinctive skyline and civic architecture, kept lightweight for mobile.
@@ -477,15 +492,15 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
  const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const bodyWidth=style.body[0],bodyLength=style.body[2];
- const paint=new THREE.MeshPhysicalMaterial({color,roughness:.26,metalness:.38,clearcoat:1,clearcoatRoughness:.16});
-  const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.16,metalness:.12,transparent:true,opacity:.52,clearcoat:.9,depthWrite:false,side:THREE.DoubleSide});
+ const paint=new THREE.MeshPhysicalMaterial({color,roughness:.23,metalness:.48,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.2});
+  const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.14,metalness:.18,transparent:true,opacity:.52,clearcoat:1,envMapIntensity:1.1,depthWrite:false,side:THREE.DoubleSide});
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
  const body=new THREE.Mesh(softBoxGeometry(...style.body,.12),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
  const cabin=new THREE.Mesh(softBoxGeometry(...style.cabin,.1),bodyGlass);cabin.position.set(0,.61,style.cabinZ);bodyVisual.add(cabin);
  const roof=new THREE.Mesh(softBoxGeometry(...style.roof,.06),paint);roof.position.set(0,style.cabin[1]+.32,style.roofZ);bodyVisual.add(roof);
  const hood=new THREE.Mesh(softBoxGeometry(...style.hood,.055),paint);hood.position.set(0,.31,style.hoodZ);bodyVisual.add(hood);
  const trunk=new THREE.Mesh(softBoxGeometry(...style.trunk,.05),paint);trunk.position.set(0,.31,style.trunkZ);bodyVisual.add(trunk);
- const glassMat=new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1});
+ const glassMat=new THREE.MeshPhysicalMaterial({color:0x9fc7d1,roughness:.12,metalness:.22,transparent:true,opacity:.78,clearcoat:1,envMapIntensity:1.15});
  const windshield=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.91,style.cabin[1]*.72),glassMat);windshield.position.set(0,.76,style.cabinZ-style.cabin[2]/2-.025);windshield.rotation.x=-.2;bodyVisual.add(windshield);
  const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(style.cabin[0]*.9,style.cabin[1]*.66),material(0x7899a5,.25,.12));rearGlass.position.set(0,.76,style.cabinZ+style.cabin[2]/2+.025);rearGlass.rotation.x=Math.PI+.2;bodyVisual.add(rearGlass);
  const sideGlass=new THREE.MeshPhysicalMaterial({color:0x263943,roughness:.19,metalness:.18,clearcoat:1,clearcoatRoughness:.08});
