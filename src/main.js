@@ -412,9 +412,10 @@ function makeCar(x,z,angle,color,styleIndex=1){
  // Wheel-arch lips visually connect the fenders to the body without heavy geometry.
  const archMat=material(0x30383c,.72,.16);
  for(const side of [-1,1])for(const z of [-1.28,1.28]){
-  const arch=new THREE.Mesh(new THREE.TorusGeometry(style.wheel+.085,.035,7,28,Math.PI),archMat);
-  arch.position.set(side*(bodyWidth/2-.015),-.29,z);
-  arch.rotation.z=Math.PI;bodyVisual.add(arch);
+  // Align each arch with the wheel plane and centre it on the tire.
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(style.wheel+.085,.028,7,32,Math.PI),archMat);
+  arch.position.set(side*(bodyWidth/2-.015),.38,z);
+  arch.rotation.y=side*Math.PI/2;bodyVisual.add(arch);
  }
  for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,bodyLength*.55),carTrimMaterial);skirt.position.set(side*(bodyWidth/2-.02),-.19,0);bodyVisual.add(skirt);}
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*.94,.16,.14),chrome);frontBumper.position.set(0,-.16,-bodyLength/2);bodyVisual.add(frontBumper);
