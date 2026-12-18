@@ -101,15 +101,15 @@ const roads=Array.from({length:15},(_,i)=>(i-7)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
 // Sidewalks and curbs are broken into block-length segments so they never form
 // bright transverse slabs across intersections.
-const sidewalkMaterial=M.walk,curbMaterial=material(0x858780);
-const sidewalkV=new THREE.InstancedMesh(new THREE.BoxGeometry(2,.16,24),sidewalkMaterial,21*20*2);
-const sidewalkH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.16,2),sidewalkMaterial,21*20*2);
-const curbV=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.22,24),curbMaterial,21*20*2);
-const curbH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.22,.22),curbMaterial,21*20*2);
+const sidewalkMaterial=material(0x858986,.96),curbMaterial=material(0x555e5e,.9);
+const sidewalkV=new THREE.InstancedMesh(new THREE.BoxGeometry(1.35,.12,24),sidewalkMaterial,21*20*2);
+const sidewalkH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.12,1.35),sidewalkMaterial,21*20*2);
+const curbV=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.14,24),curbMaterial,21*20*2);
+const curbH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.14,.14),curbMaterial,21*20*2);
 const sidewalkDummy=new THREE.Object3D();
 for(const mesh of [sidewalkV,sidewalkH,curbV,curbH]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);}
 // Recycled, instanced lane markings: a restrained centre divider and edge lines.
-const markingMaterial=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.88,metalness:0});
+const markingMaterial=new THREE.MeshStandardMaterial({color:0xbfc4c1,roughness:.94,metalness:0});
 const verticalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,2.5),markingMaterial,21*90);
 const horizontalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.025,.14),markingMaterial,21*90);
 const verticalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(.12,.025,720),markingMaterial,42);
@@ -193,10 +193,10 @@ function updateEndlessRoads(position){
   for(let seg=0;seg<20;seg++){
    const z=chunkZ-342+seg*36,x=chunkX-342+seg*36;
    for(const side of [-1,1]){
-    sidewalkDummy.position.set(vx+side*7,-.005,z);sidewalkDummy.rotation.set(0,0,0);sidewalkDummy.updateMatrix();sidewalkV.setMatrixAt(sv++,sidewalkDummy.matrix);
-    sidewalkDummy.position.set(x,-.005,vz+side*7);sidewalkDummy.updateMatrix();sidewalkH.setMatrixAt(sh++,sidewalkDummy.matrix);
-    sidewalkDummy.position.set(vx+side*8.12,.09,z);sidewalkDummy.updateMatrix();curbV.setMatrixAt(cv++,sidewalkDummy.matrix);
-    sidewalkDummy.position.set(x,.09,vz+side*8.12);sidewalkDummy.updateMatrix();curbH.setMatrixAt(ch++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(vx+side*6.78,-.012,z);sidewalkDummy.rotation.set(0,0,0);sidewalkDummy.updateMatrix();sidewalkV.setMatrixAt(sv++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(x,-.012,vz+side*6.78);sidewalkDummy.updateMatrix();sidewalkH.setMatrixAt(sh++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(vx+side*7.52,.045,z);sidewalkDummy.updateMatrix();curbV.setMatrixAt(cv++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(x,.045,vz+side*7.52);sidewalkDummy.updateMatrix();curbH.setMatrixAt(ch++,sidewalkDummy.matrix);
    }
   }
  }
@@ -255,6 +255,32 @@ function addCapitalLandmark(kind,cx,cz){
   const rim=new THREE.Mesh(new THREE.TorusGeometry(8.6,.65,8,40),landmarkStone);rim.rotation.x=Math.PI/2;rim.position.set(cx,5.4,cz);scene.add(rim);
   const pitch=new THREE.Mesh(new THREE.PlaneGeometry(10,5.5),material(0x47754c));pitch.rotation.x=-Math.PI/2;pitch.position.set(cx,.12,cz);scene.add(pitch);
   for(let i=-3;i<=3;i++){const light=new THREE.Mesh(new THREE.BoxGeometry(.22,7,.22),landmarkStone);light.position.set(cx+i*2.1,7,cz-7.5);scene.add(light);}
+ }else if(kind==='supertall'){
+  block(cx,.35,cz,23,.7,22,landmarkStone,false);
+  block(cx,2.1,cz,19,3.5,18,facades[2],false);worldCollision.addBox(cx,cz,19,18);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(2.4,5.6,94,12,8,false),landmarkGlass);
+  shaft.position.set(cx,50.2,cz);shaft.castShadow=true;shaft.receiveShadow=true;scene.add(shaft);
+  const crown=new THREE.Mesh(new THREE.CylinderGeometry(1.9,2.5,7,12),landmarkRoof);crown.position.set(cx,100.5,cz);scene.add(crown);
+  for(let y=18;y<91;y+=12){const radius=5.6-(y-3)*.034;const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.09,5,32),landmarkGold);ring.rotation.x=Math.PI/2;ring.position.set(cx,y,cz);scene.add(ring);}
+  const spire=new THREE.Mesh(new THREE.ConeGeometry(.65,12,10),landmarkGold);spire.position.set(cx,110,cz);scene.add(spire);
+ }else if(kind==='milad'){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.8,4.2,9,16),landmarkStone);base.position.set(cx,4.5,cz);scene.add(base);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.72,1.8,54,14,5),landmarkGlass);shaft.position.set(cx,35.5,cz);scene.add(shaft);
+  const lowerDeck=new THREE.Mesh(new THREE.CylinderGeometry(3.2,2.2,2.2,20),landmarkGold);lowerDeck.position.set(cx,61,cz);scene.add(lowerDeck);
+  const upperDeck=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3.2,3.8,20),landmarkGold);upperDeck.position.set(cx,64,cz);scene.add(upperDeck);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.045,.18,18,8),landmarkGold);mast.position.set(cx,75,cz);scene.add(mast);
+  const plaza=new THREE.Mesh(new THREE.CylinderGeometry(10,11,.35,32),landmarkStone);plaza.position.set(cx,.18,cz);scene.add(plaza);
+  worldCollision.addCircle(cx,cz,4.5);
+ }else if(kind==='azadi'){
+  const shape=new THREE.Shape();
+  shape.moveTo(-12,0);shape.lineTo(-8.8,0);shape.lineTo(-4.3,17);shape.lineTo(-3.2,25);shape.lineTo(3.2,25);shape.lineTo(4.3,17);shape.lineTo(8.8,0);shape.lineTo(12,0);shape.lineTo(6.2,19);shape.lineTo(5.2,28);shape.lineTo(-5.2,28);shape.lineTo(-6.2,19);shape.closePath();
+  const hole=new THREE.Path();hole.moveTo(-6.2,0);hole.lineTo(-3.5,16);hole.lineTo(-2.2,21);hole.lineTo(2.2,21);hole.lineTo(3.5,16);hole.lineTo(6.2,0);hole.closePath();shape.holes.push(hole);
+  const arch=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:2.6,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.18,bevelThickness:.18}),landmarkStone);
+  arch.position.set(cx,0,cz-1.3);arch.castShadow=true;arch.receiveShadow=true;scene.add(arch);
+  worldCollision.addBox(cx,cz,24,3);
+  const plaza=new THREE.Mesh(new THREE.CylinderGeometry(14,14,.22,40),material(0x858a86,.95));plaza.position.set(cx,.02,cz);scene.add(plaza);
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(5.2,32),new THREE.MeshStandardMaterial({color:0x438ca1,roughness:.2,metalness:.15}));
+  pool.rotation.x=-Math.PI/2;pool.position.set(cx,.15,cz+10);scene.add(pool);
  }else if(kind==='station'){
   block(cx,.18,cz,17,.36,14,landmarkStone,false);
   block(cx,3.4,cz,15,6.4,11,facades[0],false);worldCollision.addBox(cx,cz,15,11);
@@ -263,7 +289,7 @@ function addCapitalLandmark(kind,cx,cz){
   block(cx,6.5,cz-7.5,7,.5,.5,landmarkGold,false);
  }
 }
-const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'}];
+const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'},{gx:-5,gz:-4,kind:'supertall'},{gx:5,gz:-4,kind:'milad'},{gx:-5,gz:4,kind:'azadi'}];
 for(let gx=-7;gx<=6;gx++)for(let gz=-7;gz<=6;gz++){
  const cx=gx*36+18,cz=gz*36+18;
  if(gx===-4&&gz===0){
