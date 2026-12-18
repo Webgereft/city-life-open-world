@@ -97,7 +97,7 @@ export function createCitySystems({scene,player,material}) {
     }
     const axis=i%2,lane=(i%4<2?-1:1)*9.2,start=-165+Math.floor(i/2)*30;
     person.position.set(axis?start:lane,0,axis?lane:start);scene.add(person);
-    pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:.82+(i%6)*.105,lookPhase:i*.91});
+    pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:.82+(i%6)*.105,lookPhase:i*.91,panicUntil:0,fleeX:0,fleeZ:0});
   }
   const objectives=[
     {name:'Visit the central plaza',x:0,z:0,detail:'Head to the heart of Downtown.'},
@@ -216,33 +216,84 @@ export function createCitySystems({scene,player,material}) {
     for(const t of traffic){const dx=vehicle.group.position.x-t.group.position.x,dz=vehicle.group.position.z-t.group.position.z,d=Math.hypot(dx,dz),min=2.7;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;vehicle.physics.speed*=.45;vehicle.physics.lateralSpeed*=.5;vehicle.speed=vehicle.physics.speed;strongest={x:nx,z:nz,depth,kind:'traffic',impact:.35};}}
     return strongest;
   }
+  let simTime=0,lastPlayerX=player.position.x,lastPlayerZ=player.position.z;
   function update(dt,vehicle){
+    simTime+=dt;
     const controlled=vehicle?.group;
+    const actor=controlled||player,actorX=actor.position.x,actorZ=actor.position.z;
+    let threatVX=0,threatVZ=0,threatSpeed=0;
+    if(vehicle?.physics){
+      const yaw=vehicle.group.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+      threatVX=fx*vehicle.physics.speed+rx*vehicle.physics.lateralSpeed;
+      threatVZ=fz*vehicle.physics.speed+rz*vehicle.physics.lateralSpeed;
+    }else{
+      threatVX=(player.position.x-lastPlayerX)/Math.max(dt,.001);
+      threatVZ=(player.position.z-lastPlayerZ)/Math.max(dt,.001);
+    }
+    lastPlayerX=player.position.x;lastPlayerZ=player.position.z;
+    threatSpeed=Math.hypot(threatVX,threatVZ);
     for(const t of traffic){
-      const axis=t.axis,delta=t.dir*t.speed*dt;
+      const axis=t.axis,dirX=axis===1?t.dir:0,dirZ=axis===0?t.dir:0;
+      let targetSpeed=t.speed;
+      // Adaptive following distance and gentle braking around the player's vehicle.
+      if(controlled){
+        const dx=controlled.position.x-t.group.position.x,dz=controlled.position.z-t.group.position.z;
+        const ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX),distance=Math.hypot(dx,dz);
+        if(ahead>0&&ahead<19&&lateral<3.8)targetSpeed*=THREE.MathUtils.clamp((ahead-2.5)/16.5,.12,1);
+        if(distance<3.4)targetSpeed=Math.min(targetSpeed,1.1);
+      }
+      // Avoid bunching up with another vehicle in the same lane.
+      for(const other of traffic){
+        if(other===t||other.axis!==axis||other.dir!==t.dir)continue;
+        const dx=other.group.position.x-t.group.position.x,dz=other.group.position.z-t.group.position.z;
+        const ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX);
+        if(ahead>0&&ahead<11&&lateral<1.4)targetSpeed=Math.min(targetSpeed,t.speed*THREE.MathUtils.clamp((ahead-2.8)/8.2,.12,1));
+      }
+      t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed??t.speed,targetSpeed,3.8,dt);
+      const delta=t.dir*t.currentSpeed*dt;
       if(axis===0){t.group.position.z+=delta;if(t.group.position.z>190)t.group.position.z=-190;if(t.group.position.z< -190)t.group.position.z=190;}
       else{t.group.position.x+=delta;if(t.group.position.x>190)t.group.position.x=-190;if(t.group.position.x< -190)t.group.position.x=190;}
-      // Keep every vehicle centered in its assigned lane; no random lane changes or opposing-lane drift.
       if(axis===0)t.group.position.x=t.dir<0?1.65:-1.65;
       else t.group.position.z=t.dir<0?-1.65:1.65;
       t.group.rotation.y=axis===0?(t.dir<0?0:Math.PI):(t.dir<0?Math.PI/2:-Math.PI/2);
-      t.wheels.forEach(w=>w.rotation.x+=dt*t.speed*2);
-      if(controlled&&t.group.position.distanceTo(controlled.position)<3.25){vehicle.speed*=.35;if(vehicle.physics)vehicle.physics.speed=vehicle.speed;}
+      t.wheels.forEach(w=>w.rotation.x+=dt*t.currentSpeed*2);
     }
     for(const p of pedestrians){
-      p.phase+=dt*p.speed*2.6;
-      const step=p.dir*p.speed*dt;
-      if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>185)p.dir=-1;if(p.group.position.x< -185)p.dir=1;}
-      else{p.group.position.z+=step;if(p.group.position.z>185)p.dir=-1;if(p.group.position.z< -185)p.dir=1;}
-      const gait=Math.sin(p.phase)*.42;
+      const dx=p.group.position.x-actorX,dz=p.group.position.z-actorZ,distance=Math.hypot(dx,dz);
+      if(threatSpeed>1.45&&distance<15){
+        const tClosest=(dx*threatVX+dz*threatVZ)/(threatSpeed*threatSpeed);
+        if(tClosest>.02&&tClosest<2.35){
+          const nearX=actorX+threatVX*tClosest,nearZ=actorZ+threatVZ*tClosest;
+          const miss=Math.hypot(p.group.position.x-nearX,p.group.position.z-nearZ);
+          if(miss<3.5){
+            const nx=-threatVZ/threatSpeed,nz=threatVX/threatSpeed;
+            const side=(dx*nx+dz*nz)>=0?1:-1;
+            p.fleeX=nx*side;p.fleeZ=nz*side;p.panicUntil=Math.max(p.panicUntil,simTime+1.35);
+          }
+        }
+      }
+      const panicking=simTime<p.panicUntil;
+      let walkSpeed=p.speed;
+      if(panicking){
+        walkSpeed=3.15;
+        p.group.position.x+=p.fleeX*walkSpeed*dt;
+        p.group.position.z+=p.fleeZ*walkSpeed*dt;
+        p.group.rotation.y=Math.atan2(-p.fleeX,-p.fleeZ);
+      }else{
+        const step=p.dir*p.speed*dt;
+        if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>185)p.dir=-1;if(p.group.position.x< -185)p.dir=1;}
+        else{p.group.position.z+=step;if(p.group.position.z>185)p.dir=-1;if(p.group.position.z< -185)p.dir=1;}
+        p.group.rotation.y=p.axis===0?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?Math.PI:0);
+      }
+      p.phase+=dt*walkSpeed*2.6;
+      const gait=Math.sin(p.phase)*(panicking?.72:.42);
       p.legs[0].rotation.x=gait;p.legs[1].rotation.x=-gait;
       p.legs.forEach((leg,i)=>{leg.rotation.z=Math.sin(p.phase+(i?Math.PI:0))*.025;});
-      p.arms.forEach(a=>{a.arm.rotation.x=-a.side*gait*.72;a.arm.rotation.z=a.side*.035;});
-      p.torso.position.y=.84+Math.abs(Math.sin(p.phase*2))*.018;
-      p.torso.rotation.z=Math.sin(p.phase)*.012;
+      p.arms.forEach(a=>{a.arm.rotation.x=-a.side*gait*(panicking?1.05:.72);a.arm.rotation.z=a.side*(panicking?.14:.035);});
+      p.torso.position.y=.84+Math.abs(Math.sin(p.phase*2))*(panicking?.035:.018);
+      p.torso.rotation.z=Math.sin(p.phase)*(panicking?.035:.012);
       p.head.rotation.z=Math.sin(p.phase)*.018;
-      p.head.rotation.y=Math.sin(p.phase*.43+p.lookPhase)*.12;
-      p.group.rotation.y=p.axis===0?(p.dir>0?Math.PI/2:-Math.PI/2):(p.dir>0?Math.PI:0);
+      p.head.rotation.y=panicking?THREE.MathUtils.damp(p.head.rotation.y,0,5,dt):Math.sin(p.phase*.43+p.lookPhase)*.12;
     }
     const pos=controlled?controlled.position:player.position;
     if(objectiveIndex<objectives.length){
