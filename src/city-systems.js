@@ -170,7 +170,7 @@ export function createCitySystems({scene,player,material}) {
   refreshObjective();
   const map=document.querySelector('#minimap'),ctx=map?.getContext('2d'),mapPanel=document.querySelector('#map-panel');
   if(map){
-    map.width=600;map.height=600;map.dataset.zoom='1';
+    map.width=480;map.height=480;map.dataset.zoom='1';
     map.setAttribute('role','button');map.setAttribute('tabindex','0');
     map.setAttribute('aria-label','Tap to enlarge the city map. Tap again to close.');
     const toggleMap=()=>{
@@ -185,8 +185,10 @@ export function createCitySystems({scene,player,material}) {
     document.querySelector('#map-zoom-out')?.addEventListener('click',e=>{e.stopPropagation();map.dataset.zoom=String(Math.max(.6,Number(map.dataset.zoom||1)-.2));});
     map.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap();}});
   }
+  let lastMapDraw=0;
   function drawMap(vehicle){
     if(!ctx)return;
+    const now=performance.now();if(now-lastMapDraw<140)return;lastMapDraw=now;
     const full=map.dataset.expanded==='true',w=map.width,h=map.height,cx=w/2,cy=h/2;
     const pos=vehicle?vehicle.group.position:player.position,outsideCity=!full&&(Math.abs(pos.x)>245||Math.abs(pos.z)>245),zoom=Number(map.dataset.zoom||1),scale=(full?.52:(outsideCity?.72:.85))*zoom,mapX=outsideCity?Math.max(-255,Math.min(255,pos.x)):pos.x,mapZ=outsideCity?Math.max(-255,Math.min(255,pos.z)):pos.z;
     ctx.clearRect(0,0,w,h);
