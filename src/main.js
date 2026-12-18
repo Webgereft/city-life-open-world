@@ -857,8 +857,16 @@ $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
 if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/4';
 if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/4 · Gold marker = destination';
 const target=driving&&car?car.group.position:player.position,dist=(driving?11.5:8.5)*cameraZoom,orbitYaw=driving&&car?car.group.rotation.y+yaw:yaw,offset=new THREE.Vector3(Math.sin(orbitYaw)*dist*Math.cos(pitch),2.2+Math.sin(pitch)*dist,Math.cos(orbitYaw)*dist*Math.cos(pitch));camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
-let renderFrame=0;
-function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{if(++renderFrame%3===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
+const TARGET_FPS=120,FRAME_INTERVAL=1000/TARGET_FPS;
+let renderFrame=0,lastFrameTime=0;
+function animate(now=performance.now()){
+ requestAnimationFrame(animate);
+ if(lastFrameTime&&now-lastFrameTime<FRAME_INTERVAL-.35)return;
+ const frameDelta=lastFrameTime?Math.min((now-lastFrameTime)/1000,.05):Math.min(clock.getDelta(),.05);
+ lastFrameTime=now;
+ try{update(frameDelta);}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}
+ try{if(++renderFrame%3===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}
+}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio())});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);animate();
 // Keep the loading screen visible until the complete prebuilt city scene has
