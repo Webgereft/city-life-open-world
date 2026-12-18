@@ -44,14 +44,16 @@ function makeSurfaceMap(base, seed, amount=13, samples=9000, size=512){
  tex.anisotropy=Math.min(mobileGraphics?4:8,renderer.capabilities.getMaxAnisotropy());
  return tex;
 }
-const asphaltMap=makeSurfaceMap('#50555a',128,11,15000);
-const concreteMap=makeSurfaceMap('#bab9ae',256,11,8000);
-const asphaltBump=makeSurfaceMap('#808080',640,13,6500);
-const concreteBump=makeSurfaceMap('#808080',768,10,4500);
-// Repeating albedo and micro-relief maps prevent stretched surfaces and add subtle physical texture.
-for(const tex of [asphaltMap,concreteMap,asphaltBump,concreteBump])tex.repeat.set(90,90);
-M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.bumpScale=.032;M.road.color.set(0xffffff);M.road.roughness=.96;M.road.needsUpdate=true;
-M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.bumpScale=.02;M.walk.color.set(0xffffff);M.walk.roughness=.93;M.walk.needsUpdate=true;
+// Higher-resolution, device-adaptive PBR surfaces for asphalt and concrete.
+const surfaceSize=1024;
+const asphaltMap=makeSurfaceMap('#50555a',128,12,mobileGraphics?11000:30000,surfaceSize);
+const concreteMap=makeSurfaceMap('#bab9ae',256,11,mobileGraphics?7500:21000,surfaceSize);
+const asphaltBump=makeSurfaceMap('#808080',640,14,mobileGraphics?6500:18000,surfaceSize);
+const concreteBump=makeSurfaceMap('#808080',768,11,mobileGraphics?4500:13000,surfaceSize);
+asphaltMap.repeat.set(120,120);asphaltBump.repeat.set(120,120);
+concreteMap.repeat.set(100,100);concreteBump.repeat.set(100,100);
+M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.bumpScale=.045;M.road.color.set(0xffffff);M.road.roughness=.985;M.road.metalness=.015;M.road.needsUpdate=true;
+M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.bumpScale=.027;M.walk.color.set(0xffffff);M.walk.roughness=.96;M.walk.metalness=.01;M.walk.needsUpdate=true;
 M.grass.roughness=.98;
 
 const cube=new THREE.BoxGeometry(1,1,1);
