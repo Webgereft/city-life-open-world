@@ -12,16 +12,37 @@ export function createCitySystems({scene,player,material}) {
     const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.48,.65,1.82),glass);cabin.position.set(0,1.14,-.12);cabin.castShadow=true;group.add(cabin);
     const roof=new THREE.Mesh(new THREE.BoxGeometry(1.34,.08,1.52),paint);roof.position.set(0,1.49,-.13);group.add(roof);
     const wheels=[];
-    for(const wx of [-.96,.96])for(const wz of [-1.13,1.13]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.17,16),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.32,wz);group.add(w);wheels.push(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.18,12),rim);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);group.add(hub);}
+    for(const wx of [-.96,.96])for(const wz of [-1.13,1.13]){
+      const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.19,20),rubber);w.rotation.z=Math.PI/2;w.position.set(wx,.32,wz);group.add(w);wheels.push(w);
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.205,16),rim);hub.rotation.z=Math.PI/2;hub.position.copy(w.position);group.add(hub);
+      const hubInset=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.212,12),material(0x42494d,.35,.72));hubInset.rotation.z=Math.PI/2;hubInset.position.set(wx*1.115,.32,wz);group.add(hubInset);
+    }
+    const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.025,.36,1.42),glass);
+    for(const side of [-1,1]){
+      const pane=sideWindow.clone();pane.position.set(side*.752,1.18,-.12);group.add(pane);
+      for(const z of [-.76,.52]){
+        const pillar=new THREE.Mesh(new THREE.BoxGeometry(.055,.48,.07),rubber);pillar.position.set(side*.77,1.18,z);group.add(pillar);
+      }
+      const mirror=new THREE.Mesh(new THREE.BoxGeometry(.16,.11,.2),rubber);mirror.position.set(side*.83,1.18,-.72);group.add(mirror);
+      const handle=new THREE.Mesh(new THREE.BoxGeometry(.035,.045,.18),rim);handle.position.set(side*.934,.86,.18);group.add(handle);
+    }
+    const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(1.7,.13,.12),rim);frontBumper.position.set(0,.48,-1.82);group.add(frontBumper);
+    const rearBumper=frontBumper.clone();rearBumper.position.z=1.82;group.add(rearBumper);
     const headlamp=new THREE.MeshStandardMaterial({color:0xfff0cc,emissive:0xffdca0,emissiveIntensity:.65,roughness:.25});
     const taillamp=new THREE.MeshStandardMaterial({color:0x8e201b,emissive:0x9e1710,emissiveIntensity:.35,roughness:.3});
     for(const x of [-.66,.66]){const front=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,.045),headlamp);front.position.set(x,.72,-1.81);group.add(front);const rear=new THREE.Mesh(new THREE.BoxGeometry(.24,.12,.045),taillamp);rear.position.set(x,.72,1.81);group.add(rear);}
     traffic.push({group,wheels,axis:index%2,dir:index%3===0?-1:1,speed:5.2+(index%3)*.65,offset:index});
   }
+  // Two-way traffic: each direction has its own right-hand lane and matching vehicle heading.
   for(let i=0;i<8;i++){
-    const lane=i%2? -2.9:2.9, p=-112+i*31;
-    if(i%2===0)makeTrafficCar(lane,p,0,trafficColors[i%trafficColors.length],i);
-    else makeTrafficCar(p,lane,Math.PI/2,trafficColors[i%trafficColors.length],i);
+    const axis=i%2,dir=(Math.floor(i/2)%2===0?-1:1),p=-112+Math.floor(i/4)*74;
+    const lane=1.65;
+    const x=axis===0?(dir<0?lane:-lane):p;
+    const z=axis===0?p:(dir<0?-lane:lane);
+    const heading=axis===0?(dir<0?0:Math.PI):(dir<0?Math.PI/2:-Math.PI/2);
+    makeTrafficCar(x,z,heading,trafficColors[i%trafficColors.length],i);
+    const trafficCar=traffic[traffic.length-1];
+    trafficCar.axis=axis;trafficCar.dir=dir;
   }
   const skinTones=[0xb98265,0xd09a7a,0x9a684f,0xe0b18e],skinMaterials=skinTones.map(c=>material(c,.9));
   const shirts=[0x344f59,0x8b604b,0x536b88,0x9b814d,0x665b78].map(c=>material(c,.92));
@@ -134,6 +155,10 @@ export function createCitySystems({scene,player,material}) {
       const axis=t.axis,delta=t.dir*t.speed*dt;
       if(axis===0){t.group.position.z+=delta;if(t.group.position.z>190)t.group.position.z=-190;if(t.group.position.z< -190)t.group.position.z=190;}
       else{t.group.position.x+=delta;if(t.group.position.x>190)t.group.position.x=-190;if(t.group.position.x< -190)t.group.position.x=190;}
+      // Keep every vehicle centered in its assigned lane; no random lane changes or opposing-lane drift.
+      if(axis===0)t.group.position.x=t.dir<0?1.65:-1.65;
+      else t.group.position.z=t.dir<0?-1.65:1.65;
+      t.group.rotation.y=axis===0?(t.dir<0?0:Math.PI):(t.dir<0?Math.PI/2:-Math.PI/2);
       t.wheels.forEach(w=>w.rotation.x+=dt*t.speed*2);
       if(controlled&&t.group.position.distanceTo(controlled.position)<3.25){vehicle.speed*=.35;if(vehicle.physics)vehicle.physics.speed=vehicle.speed;}
     }
