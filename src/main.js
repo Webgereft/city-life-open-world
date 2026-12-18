@@ -398,8 +398,8 @@ function addRealEstateOffice(cx,cz){
  block(cx,3.8,cz+7.1,17,7.6,.5,stone,!mobileGraphics);
  block(cx-8.25,3.8,cz,.5,7.6,14.2,stone,!mobileGraphics);
  block(cx+8.25,3.8,cz,.5,7.6,14.2,stone,!mobileGraphics);
- block(cx-3.5,3.8,cz-7.1,10,.5,.5,stone,!mobileGraphics);
- block(cx+3.5,3.8,cz-7.1,10,.5,.5,stone,!mobileGraphics);
+ block(cx-6,3.8,cz-7.1,5,7.6,.5,stone,!mobileGraphics);
+ block(cx+6,3.8,cz-7.1,5,7.6,.5,stone,!mobileGraphics);
  block(cx,7.65,cz,18,.5,16,frame,false);
  block(cx,7.95,cz,16.8,.14,15,stone,false);
  block(cx-5.8,2.9,cz-7.43,4.2,3.8,.12,glass,false);
@@ -922,29 +922,29 @@ const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,p
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 let wallet=100000;try{const saved=Number(localStorage.getItem('city-life-wallet'));if(Number.isFinite(saved)&&saved>=0)wallet=saved;}catch{}
 const PROPERTY_KEY='city-life-properties';
-let propertyState={houses:0,tower:false,company:false,rentHouseUntil:0,rentTowerUntil:0};
+let propertyState={houses:0,tower:false,companies:0,rentHouseUntil:0,rentTowerUntil:0};
 try{const saved=JSON.parse(localStorage.getItem(PROPERTY_KEY)||'null');if(saved&&typeof saved==='object')propertyState={...propertyState,...saved};}catch{}
 let propertyIncomeAccumulator=0;
 function saveEconomy(){try{localStorage.setItem('city-life-wallet',String(Math.floor(wallet)));localStorage.setItem(PROPERTY_KEY,JSON.stringify(propertyState));}catch{}}
 function formatT(value){return Math.floor(value).toLocaleString('en-US')+' T';}
-function propertyIncomePerSecond(now=Date.now()){return propertyState.houses*5000+(propertyState.tower?7000:0)+(propertyState.company?10000:0)+(propertyState.rentHouseUntil>now?2000:0)+(propertyState.rentTowerUntil>now?5000:0);}
+function propertyIncomePerSecond(now=Date.now()){return propertyState.houses*5000+(propertyState.tower?7000:0)+(propertyState.companies*10000)+(propertyState.rentHouseUntil>now?2000:0)+(propertyState.rentTowerUntil>now?5000:0);}
 function refreshPropertyUI(){
  const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
  const now=Date.now();
  set('property-income',formatT(propertyIncomePerSecond(now))+'/ sec');
  set('property-house-owned','Owned: '+propertyState.houses);
  set('property-tower-owned',propertyState.tower?'Owned · 1/1':'Owned: 0/1');
- set('property-company-owned',propertyState.company?'Owned · 1/1':'Owned: 0/1');
+ set('property-company-owned','Owned: '+propertyState.companies);
  set('rent-house-time',propertyState.rentHouseUntil>now?'Active · '+Math.ceil((propertyState.rentHouseUntil-now)/1000)+'s left':'Not active');
  set('rent-tower-time',propertyState.rentTowerUntil>now?'Active · '+Math.ceil((propertyState.rentTowerUntil-now)/1000)+'s left':'Not active');
  const setDisabled=(id,disabled)=>{const el=$('#'+id);if(el)el.disabled=disabled;};
  setDisabled('buy-rent-house',propertyState.rentHouseUntil>now);
  setDisabled('buy-rent-tower',propertyState.rentTowerUntil>now);
  setDisabled('buy-property-tower',propertyState.tower);
- setDisabled('buy-property-company',propertyState.company);
+ setDisabled('buy-property-company',false);
  setDisabled('sell-property-house',propertyState.houses<1);
  setDisabled('sell-property-tower',!propertyState.tower);
- setDisabled('sell-property-company',!propertyState.company);
+ setDisabled('sell-property-company',propertyState.companies<1);
 }
 function propertyPurchase(price,success){
  if(wallet<price){$('#property-status').textContent='پولت کافی نیست؛ '+formatT(price-wallet)+' دیگر لازم داری.';return false;}
@@ -955,13 +955,13 @@ function buyProperty(type){
  if(type==='rentTower')return propertyPurchase(500000,()=>propertyState.rentTowerUntil=Date.now()+100000);
  if(type==='house')return propertyPurchase(500000,()=>propertyState.houses++);
  if(type==='tower'){if(propertyState.tower)return;return propertyPurchase(1000000,()=>propertyState.tower=true);}
- if(type==='company'){if(propertyState.company)return;return propertyPurchase(2000000,()=>propertyState.company=true);}
+ if(type==='company')return propertyPurchase(2000000,()=>propertyState.companies++);
 }
 function sellProperty(type){
  const refunds={house:400000,tower:800000,company:1600000};
  if(type==='house'&&propertyState.houses>0)propertyState.houses--;
  else if(type==='tower'&&propertyState.tower)propertyState.tower=false;
- else if(type==='company'&&propertyState.company)propertyState.company=false;
+ else if(type==='company'&&propertyState.companies>0)propertyState.companies--;
  else return;
  wallet+=refunds[type];saveEconomy();refreshWallet();refreshPropertyUI();
  $('#property-status').textContent='ملک فروخته شد؛ '+formatT(refunds[type])+' به کیف پول اضافه شد (۸۰٪ قیمت خرید).';
