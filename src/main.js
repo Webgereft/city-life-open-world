@@ -25,13 +25,13 @@ const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 
 // Lightweight procedural PBR surface maps: subtle aggregate grain, generated once.
-function makeSurfaceMap(base, seed, amount=13){
+function makeSurfaceMap(base, seed, amount=13, samples=9000){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
  const ctx=canvas.getContext('2d',{alpha:false});
  ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
  let state=seed>>>0;
  const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
- for(let i=0;i<24000;i++){
+ for(let i=0;i<samples;i++){
   const v=Math.floor((rand()-.5)*amount*2);
   const a=.12+rand()*.28;
   ctx.fillStyle=v>=0?'rgba(255,255,255,'+(a*Math.abs(v)/amount)+')':'rgba(0,0,0,'+(a*Math.abs(v)/amount)+')';
@@ -44,14 +44,14 @@ function makeSurfaceMap(base, seed, amount=13){
  tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return tex;
 }
-const asphaltMap=makeSurfaceMap('#45494d',128,9);
-const concreteMap=makeSurfaceMap('#bab9ae',256,11);
-const asphaltBump=makeSurfaceMap('#808080',640,13);
-const concreteBump=makeSurfaceMap('#808080',768,10);
+const asphaltMap=makeSurfaceMap('#50555a',128,11,15000);
+const concreteMap=makeSurfaceMap('#bab9ae',256,11,8000);
+const asphaltBump=makeSurfaceMap('#808080',640,13,6500);
+const concreteBump=makeSurfaceMap('#808080',768,10,4500);
 // Repeating albedo and micro-relief maps prevent stretched surfaces and add subtle physical texture.
 for(const tex of [asphaltMap,concreteMap,asphaltBump,concreteBump])tex.repeat.set(90,90);
-M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.bumpScale=.026;M.road.color.set(0xffffff);M.road.roughness=.96;M.road.needsUpdate=true;
-M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.bumpScale=.018;M.walk.color.set(0xffffff);M.walk.roughness=.93;M.walk.needsUpdate=true;
+M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.bumpScale=.032;M.road.color.set(0xffffff);M.road.roughness=.96;M.road.needsUpdate=true;
+M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.bumpScale=.02;M.walk.color.set(0xffffff);M.walk.roughness=.93;M.walk.needsUpdate=true;
 M.grass.roughness=.98;
 
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -245,7 +245,7 @@ const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},
 for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
  if(gx===-1&&gz===0)continue;const cx=gx*36+18,cz=gz*36+18;
  const landmark=capitalLandmarks.find(v=>v.gx===gx&&v.gz===gz);if(landmark){addCapitalLandmark(landmark.kind,cx,cz);continue;}
- if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*17,cz+(rnd()-.5)*17);continue}
+ if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*14.4,cz+(rnd()-.5)*14.4);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
  // Reusable architectural trim transforms: corner pilasters, roof cornice and floor bands.
@@ -293,8 +293,8 @@ const windowGeometry=new THREE.BoxGeometry(.82,1.08,.065);
 const buildingWindows=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowTransforms.length);
 windowTransforms.forEach((v,i)=>{windowDummy.position.set(v.x,v.y,v.z);windowDummy.rotation.set(0,v.rotation,0);windowDummy.updateMatrix();buildingWindows.setMatrixAt(i,windowDummy.matrix);const lit=rnd()>.58;const shade=lit?.72+rnd()*.28:.24+rnd()*.2;buildingWindows.setColorAt(i,new THREE.Color().setRGB(shade,shade*(.98+rnd()*.04),shade*(.94+rnd()*.08)));});
 buildingWindows.instanceMatrix.needsUpdate=true;if(buildingWindows.instanceColor)buildingWindows.instanceColor.needsUpdate=true;buildingWindows.castShadow=false;buildingWindows.receiveShadow=false;scene.add(buildingWindows);
-for(const x of roads)for(let z=-195;z<200;z+=25)for(const s of [-1,1])tree(x+s*9.1,z);
-for(const z of roads)for(let x=-195;x<200;x+=25)for(const s of [-1,1])tree(x,z+s*9.1);
+for(const x of roads)for(let z=-195;z<200;z+=25){if(roads.some(r=>Math.abs(z-r)<9.5))continue;for(const s of [-1,1])tree(x+s*9.1,z);}
+for(const z of roads)for(let x=-195;x<200;x+=25){if(roads.some(r=>Math.abs(x-r)<9.5))continue;for(const s of [-1,1])tree(x,z+s*9.1);}
 
 // Procedural human avatar with more natural proportions, layered clothing and articulated joints.
 const player=new THREE.Group();scene.add(player);
