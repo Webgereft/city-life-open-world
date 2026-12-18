@@ -9,15 +9,15 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // High-resolution rendering: target up to 4K physical pixels on desktop, with a safe mobile cap.
 const deviceMemory=navigator.deviceMemory||4;
-const renderPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.5:1.2):2);
-const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
+const renderPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.65:1.25):2);
+const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>=6,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 renderer.setPixelRatio(renderPixelRatio());renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
 const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-68;sun.shadow.camera.right=68;sun.shadow.camera.top=68;sun.shadow.camera.bottom=-68;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-54;sun.shadow.camera.right=54;sun.shadow.camera.top=54;sun.shadow.camera.bottom=-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.24,metalness:.12,clearcoat:.8,clearcoatRoughness:.16,emissive:0xffc979,emissiveIntensity:.06});
@@ -25,23 +25,23 @@ const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 
 // Lightweight procedural PBR surface maps: subtle aggregate grain, generated once.
-function makeSurfaceMap(base, seed, amount=13, samples=9000){
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+function makeSurfaceMap(base, seed, amount=13, samples=9000, size=512){
+ const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext('2d',{alpha:false});
- ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
  let state=seed>>>0;
  const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
  for(let i=0;i<samples;i++){
   const v=Math.floor((rand()-.5)*amount*2);
   const a=.12+rand()*.28;
   ctx.fillStyle=v>=0?'rgba(255,255,255,'+(a*Math.abs(v)/amount)+')':'rgba(0,0,0,'+(a*Math.abs(v)/amount)+')';
-  const x=rand()*512,y=rand()*512,s=.5+rand()*2.2;
+  const scale=size/512,x=rand()*size,y=rand()*size,s=(.5+rand()*2.2)*scale;
   ctx.fillRect(x,y,s,s);
  }
  const tex=new THREE.CanvasTexture(canvas);
  tex.colorSpace=THREE.SRGBColorSpace;
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
- tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ tex.anisotropy=Math.min(mobileGraphics?4:8,renderer.capabilities.getMaxAnisotropy());
  return tex;
 }
 const asphaltMap=makeSurfaceMap('#50555a',128,11,15000);
@@ -59,7 +59,7 @@ const worldCollision=createWorldCollision();
 function block(x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(cube,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=shadow;scene.add(o);return o}
 // Batch the hundreds of roadside trees into two instanced meshes to avoid thousands of startup draw calls.
 const treeTrunkGeometry=new THREE.CylinderGeometry(.12,.18,2.1,8);
-const treeCrownGeometry=new THREE.IcosahedronGeometry(1.1,1);
+const treeCrownGeometry=new THREE.IcosahedronGeometry(1.1,mobileGraphics?1:2);
 const treeCapacity=800;
 const treeTrunks=new THREE.InstancedMesh(treeTrunkGeometry,M.trunk,treeCapacity);
 const treeCrowns=new THREE.InstancedMesh(treeCrownGeometry,M.leaf,treeCapacity);
@@ -214,8 +214,8 @@ const garagePad=new THREE.Mesh(new THREE.TorusGeometry(5.2,.12,8,48),new THREE.M
 const garageLights=new THREE.PointLight(0xd6ffb2,18,28);garageLights.position.set(-18,5,18);scene.add(garageLights);
 
 let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-const facadeMap=makeSurfaceMap('#e5e3dd',912,6);facadeMap.repeat.set(2,2);
-const facadeBump=makeSurfaceMap('#808080',913,8);facadeBump.repeat.set(2,2);
+const facadeMap=makeSurfaceMap('#e5e3dd',912,6,24000,1024);facadeMap.repeat.set(2,2);
+const facadeBump=makeSurfaceMap('#808080',913,8,22000,1024);facadeBump.repeat.set(2,2);
 const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>{const m=material(c,.9,.025);m.map=facadeMap;m.bumpMap=facadeBump;m.bumpScale=.028;m.needsUpdate=true;return m;});
 const glass=new THREE.MeshPhysicalMaterial({color:0x9ac4d0,roughness:.24,metalness:.12,clearcoat:.65,clearcoatRoughness:.18});
 const windowTransforms=[];
