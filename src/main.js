@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createCitySystems } from './city-systems.js?v=map-perf-a181b2';
-import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js';
+import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js?v=advanced-dynamics-210ba9e';
 import { createWorldCollision } from './world-collision.js';
 
 const root=document.querySelector('#app'), scene=new THREE.Scene();
