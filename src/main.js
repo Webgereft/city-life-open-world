@@ -110,8 +110,8 @@ const sidewalkDummy=new THREE.Object3D();
 for(const mesh of [sidewalkV,sidewalkH,curbV,curbH]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);}
 // Recycled, instanced lane markings: a restrained centre divider and edge lines.
 const markingMaterial=new THREE.MeshStandardMaterial({color:0xb0aa91,roughness:1,metalness:0});
-const verticalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,2.5),markingMaterial,21*90);
-const horizontalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.025,.14),markingMaterial,21*90);
+const verticalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,2.5),markingMaterial,21*180);
+const horizontalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.025,.14),markingMaterial,21*180);
 const verticalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(.045,.012,720),markingMaterial,42);
 const horizontalEdges=new THREE.InstancedMesh(new THREE.BoxGeometry(720,.012,.045),markingMaterial,42);
 for(const mesh of [verticalDashes,horizontalDashes,verticalEdges,horizontalEdges]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);}
@@ -120,13 +120,13 @@ function updateRoadMarkings(ix,iz,chunkX,chunkZ){
  let vn=0,hn=0,en=0;
  for(let i=0;i<21;i++){
   const vx=(ix+i-10)*36,vz=(iz+i-10)*36;
-  for(let k=0;k<90;k++){
-   const p=chunkZ-356+k*8,nearIntersection=Math.abs((((p%36)+54)%36)-18);
+  for(let k=0;k<180;k++){
+   const p=chunkZ-716+k*8,nearIntersection=Math.abs((((p%36)+54)%36)-18);
    if(nearIntersection<7.5)continue;
    markingDummy.position.set(vx,.035,p);markingDummy.rotation.set(0,0,0);markingDummy.scale.set(1,1,1);markingDummy.updateMatrix();verticalDashes.setMatrixAt(vn++,markingDummy.matrix);
   }
   for(let k=0;k<90;k++){
-   const p=chunkX-356+k*8,nearIntersection=Math.abs((((p%36)+54)%36)-18);
+   const p=chunkX-716+k*8,nearIntersection=Math.abs((((p%36)+54)%36)-18);
    if(nearIntersection<7.5)continue;
    markingDummy.position.set(p,.035,vz);markingDummy.rotation.set(0,0,0);markingDummy.scale.set(1,1,1);markingDummy.updateMatrix();horizontalDashes.setMatrixAt(hn++,markingDummy.matrix);
   }
@@ -140,8 +140,8 @@ function updateRoadMarkings(ix,iz,chunkX,chunkZ){
 }
 
 for(let i=0;i<21;i++){
- const v={road:block(0,-.04,0,12,.12,720,M.road,false)};
- const h={road:block(0,-.04,0,720,.12,12,M.road,false)};
+ const v={road:block(0,-.04,0,12,.12,1440,M.road,false)};
+ const h={road:block(0,-.04,0,1440,.12,12,M.road,false)};
  roadTiles.vertical.push(v);roadTiles.horizontal.push(h);
 }
 // Streamed street lamps: instanced meshes keep the night scene light on draw calls.
