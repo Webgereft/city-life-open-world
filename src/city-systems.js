@@ -52,6 +52,10 @@ export function createCitySystems({scene,player,material}) {
   const shoeMats=[0x202428,0x4b4038,0x34383b,0x77736b].map(c=>material(c,.86));
   const hairMats=[0x29231f,0x4a3428,0x77716b,0x17191b,0x9a7957].map(c=>material(c,.98));
   const accentMats=[0xc4b9a2,0x263e50,0x8b4e43,0x566d61].map(c=>material(c,.88));
+  const taxiStandPoints=[[9.2,-360],[-9.2,-216],[216,9.2],[-216,-9.2],[9.2,360],[-9.2,216]];
+  let taxiStandIndex=0;
+  const taxiSignMat=new THREE.MeshStandardMaterial({color:0xd6ff55,roughness:.48,metalness:.08,emissive:0x344512,emissiveIntensity:.28});
+  const taxiSignDark=material(0x26343a,.75);
   const eyeMat=material(0x242321,.5),browMat=material(0x39302a,.9),lipMat=material(0x80564c,.9),soleMat=material(0x151719,.96);
   for(let i=0;i<24;i++){
     const person=new THREE.Group(),skin=skinMaterials[i%skinMaterials.length],shirt=shirts[i%shirts.length],pants=pantsMats[(i*3)%pantsMats.length],shoeMat=shoeMats[(i*5)%shoeMats.length],hairMat=hairMats[(i*7)%hairMats.length];
@@ -98,6 +102,14 @@ export function createCitySystems({scene,player,material}) {
     const axis=i%2,lane=(i%4<2?-1:1)*9.2,start=-165+Math.floor(i/2)*30;
     person.position.set(axis?start:lane,0,axis?lane:start);scene.add(person);
     const taxiEligible=[2,6,10,14,18,22].includes(i);
+    if(taxiEligible){
+      const stand=taxiStandPoints[taxiStandIndex++];person.position.set(stand[0],0,stand[1]);
+      const sign=new THREE.Group();sign.position.set(stand[0]+(stand[0]>0?2.1:-2.1),0,stand[1]);scene.add(sign);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,1.9,8),taxiSignDark);pole.position.y=.95;sign.add(pole);
+      const board=new THREE.Mesh(new THREE.BoxGeometry(.62,.72,.12),taxiSignMat);board.position.y=2.05;sign.add(board);
+      const mark=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.135),taxiSignDark);mark.position.set(0,2.05,.075);sign.add(mark);
+      const stem=new THREE.Mesh(new THREE.BoxGeometry(.09,.34,.135),taxiSignDark);stem.position.set(0,1.91,.075);sign.add(stem);
+    }
     let taxiArrow=null;
     if(taxiEligible){
       taxiArrow=new THREE.Group();
@@ -307,9 +319,11 @@ export function createCitySystems({scene,player,material}) {
           }
         }
       }
-      const panicking=simTime<p.panicUntil;
-      let walkSpeed=p.speed;
-      if(panicking){
+      const panicking=!p.taxiEligible&&simTime<p.panicUntil;
+      let walkSpeed=p.taxiEligible?.12:p.speed;
+      if(p.taxiEligible){
+        p.group.rotation.y=THREE.MathUtils.damp(p.group.rotation.y,Math.atan2(actorX-p.group.position.x,actorZ-p.group.position.z),1.2,dt);
+      }else if(panicking){
         walkSpeed=3.15;
         p.group.position.x+=p.fleeX*walkSpeed*dt;
         p.group.position.z+=p.fleeZ*walkSpeed*dt;
@@ -337,7 +351,7 @@ export function createCitySystems({scene,player,material}) {
         if(Math.hypot(controlled.position.x-passenger.destination.x,controlled.position.z-passenger.destination.z)<6){
           taxiEarnings+=Math.floor(passenger.distance*50);
           passenger.ring.removeFromParent();passenger.beam.removeFromParent();
-          passenger.npc.group.position.set(passenger.destination.x,0,passenger.destination.z);passenger.npc.group.visible=true;passenger.npc.taxiEligible=false;
+          passenger.npc.group.position.set(passenger.destination.x,0,passenger.destination.z);passenger.npc.group.visible=true;passenger.npc.taxiEligible=false;passenger.npc.panicUntil=0;
           taxiPassengers.splice(i,1);
         }
       }
