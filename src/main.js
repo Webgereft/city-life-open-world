@@ -443,6 +443,59 @@ function makeCar(x,z,angle,color,styleIndex=1){
   }
   addDetail(new THREE.BoxGeometry(1.05,.018,1.2),material(0x202a30,.22,.35),[0,style.cabin[1]+.385,style.cabinZ]);
  }
+ if(styleIndex===10){
+  // Cabin: visible seats, dashboard and steering wheel behind the glazing.
+  const cabinDark=material(0x171d20,.78,.08),seatMat=material(0x303a40,.68,.12),seatEdge=material(0x59666b,.5,.18);
+  addDetail(new THREE.BoxGeometry(1.48,.12,1.82),cabinDark,[0,.47,style.cabinZ]);
+  addDetail(new THREE.BoxGeometry(1.48,.2,.22),cabinDark,[0,.69,style.cabinZ-style.cabin[2]*.43]);
+  for(const row of [-.56,.48])for(const side of [-1,1]){
+   const seat=new THREE.Mesh(softBoxGeometry(.58,.58,.52,.09),seatMat);
+   seat.position.set(side*.39,.79,style.cabinZ+row);bodyVisual.add(seat);
+   const back=new THREE.Mesh(softBoxGeometry(.56,.64,.16,.08),seatMat);
+   back.position.set(side*.39,1.03,style.cabinZ+row+.13);bodyVisual.add(back);
+   const headrest=new THREE.Mesh(softBoxGeometry(.25,.22,.14,.06),seatEdge);
+   headrest.position.set(side*.39,1.39,style.cabinZ+row+.16);bodyVisual.add(headrest);
+  }
+  addDetail(new THREE.BoxGeometry(1.42,.16,.28),cabinDark,[0,.91,style.cabinZ-.83]);
+  const steering=new THREE.Mesh(new THREE.TorusGeometry(.17,.018,8,24),chrome);
+  steering.position.set(-.48,.94,style.cabinZ-.59);steering.rotation.y=.12;bodyVisual.add(steering);
+  addDetail(new THREE.BoxGeometry(.09,.22,.08),cabinDark,[-.48,.81,style.cabinZ-.59]);
+  // Four-door body surfacing, lower sill, flush handles and mirror bases.
+  for(const side of [-1,1]){
+   addDetail(new THREE.BoxGeometry(.025,.018,1.82),chrome,[side*(bodyWidth/2+.012),-.075,.12]);
+   addDetail(new THREE.BoxGeometry(.055,.025,.42),carTrimMaterial,[side*(bodyWidth/2+.018),-.255,0]);
+   for(const zOff of [-.57,.62]){
+    addDetail(new THREE.BoxGeometry(.18,.035,.045),chrome,[side*(bodyWidth/2+.026),.105,zOff]);
+   }
+   const mirrorStem=new THREE.Mesh(new THREE.BoxGeometry(.055,.075,.19),carTrimMaterial);
+   mirrorStem.position.set(side*(bodyWidth/2+.07),.51,style.cabinZ-.72);bodyVisual.add(mirrorStem);
+   const mirrorCap=new THREE.Mesh(softBoxGeometry(.22,.12,.28,.05),paint);
+   mirrorCap.position.set(side*(bodyWidth/2+.13),.56,style.cabinZ-.73);bodyVisual.add(mirrorCap);
+   const mirrorIndicator=new THREE.Mesh(new THREE.BoxGeometry(.012,.018,.14),lamp);
+   mirrorIndicator.position.set(side*(bodyWidth/2+.245),.55,style.cabinZ-.73);bodyVisual.add(mirrorIndicator);
+   // Front-fender side vent and sculpted lower body highlight.
+   addDetail(new THREE.BoxGeometry(.035,.12,.34),carTrimMaterial,[side*(bodyWidth/2+.018),-.005,-1.23]);
+   addDetail(new THREE.BoxGeometry(.025,.018,1.35),chrome,[side*(bodyWidth/2+.014),-.16,.18]);
+  }
+  // Front fascia lower splitter, side intakes and rear diffuser/exhaust finish.
+  addDetail(new THREE.BoxGeometry(1.82,.055,.18),carTrimMaterial,[0,-.365,-bodyLength/2+.04]);
+  addDetail(new THREE.BoxGeometry(1.74,.045,.16),chrome,[0,-.395,-bodyLength/2+.055]);
+  addDetail(new THREE.BoxGeometry(1.72,.12,.2),carTrimMaterial,[0,-.255,bodyLength/2-.035]);
+  for(const side of [-1,1]){
+   const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.13,16),chrome);
+   exhaust.rotation.x=Math.PI/2;exhaust.position.set(side*.68,-.25,bodyLength/2+.055);bodyVisual.add(exhaust);
+   addDetail(new THREE.BoxGeometry(.24,.07,.035),tail,[side*.76,.16,bodyLength/2+.065]);
+   addDetail(new THREE.BoxGeometry(.22,.035,.035),chrome,[side*.76,.19,bodyLength/2+.08]);
+  }
+  // Distinctive hood creases and subtle trunk lip.
+  for(const side of [-1,1]){
+   addDetail(new THREE.BoxGeometry(.025,.018,1.12),chrome,[side*.57,.385,-1.48]);
+   addDetail(new THREE.BoxGeometry(.62,.035,.11),carTrimMaterial,[side*.52,.31,bodyLength/2-.06]);
+  }
+  // Front and rear registration plates.
+  addDetail(new THREE.BoxGeometry(.62,.13,.025),material(0xe4e7e5,.48,.12),[0,-.13,-bodyLength/2-.095]);
+  addDetail(new THREE.BoxGeometry(.62,.13,.025),material(0xe4e7e5,.48,.12),[0,-.13,bodyLength/2+.095]);
+ } 
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
   const wheelRadius=style.wheel,w=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.24,20),carTrimMaterial);w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
