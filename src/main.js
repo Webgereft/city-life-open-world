@@ -214,8 +214,8 @@ facadeDetails.receiveShadow=true;
 scene.add(facadeDetails);
 const windowGeometry=new THREE.BoxGeometry(.82,1.08,.065);
 const buildingWindows=new THREE.InstancedMesh(windowGeometry,windowMaterial,windowTransforms.length);
-windowTransforms.forEach((v,i)=>{windowDummy.position.set(v.x,v.y,v.z);windowDummy.rotation.set(0,v.rotation,0);windowDummy.updateMatrix();buildingWindows.setMatrixAt(i,windowDummy.matrix);});
-buildingWindows.instanceMatrix.needsUpdate=true;buildingWindows.castShadow=false;buildingWindows.receiveShadow=false;scene.add(buildingWindows);
+windowTransforms.forEach((v,i)=>{windowDummy.position.set(v.x,v.y,v.z);windowDummy.rotation.set(0,v.rotation,0);windowDummy.updateMatrix();buildingWindows.setMatrixAt(i,windowDummy.matrix);const lit=rnd()>.58;const shade=lit?.72+rnd()*.28:.24+rnd()*.2;buildingWindows.setColorAt(i,new THREE.Color().setRGB(shade,shade*(.98+rnd()*.04),shade*(.94+rnd()*.08)));});
+buildingWindows.instanceMatrix.needsUpdate=true;if(buildingWindows.instanceColor)buildingWindows.instanceColor.needsUpdate=true;buildingWindows.castShadow=false;buildingWindows.receiveShadow=false;scene.add(buildingWindows);
 for(const x of roads)for(let z=-195;z<200;z+=25)for(const s of [-1,1])tree(x+s*9.1,z);
 for(const z of roads)for(let x=-195;x<200;x+=25)for(const s of [-1,1])tree(x,z+s*9.1);
 
