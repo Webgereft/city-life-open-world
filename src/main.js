@@ -645,11 +645,11 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const mercedesClass=styleIndex>=0&&styleIndex<=9;
  if(mercedesClass){
   const emblem=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,32),chrome);
-  emblem.rotation.x=Math.PI/2;emblem.position.set(0,.19,-bodyLength/2-.105);bodyVisual.add(emblem);
+  emblem.rotation.x=Math.PI/2;emblem.position.set(0,.19,-bodyLength/2-.18);bodyVisual.add(emblem);
   for(let arm=0;arm<3;arm++){
    const a=arm*Math.PI*2/3-Math.PI/2;
    const spoke=new THREE.Mesh(new THREE.BoxGeometry(.025,.19,.025),chrome);
-   spoke.position.set(Math.sin(a)*.045,.19+Math.cos(a)*.045,-bodyLength/2-.13);
+   spoke.position.set(Math.sin(a)*.045,.19+Math.cos(a)*.045,-bodyLength/2-.205);
    spoke.rotation.z=-a;bodyVisual.add(spoke);
   }
   if(styleIndex===2||styleIndex===6){
@@ -669,6 +669,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
    for(let n=0;n<3;n++){const bar=new THREE.Mesh(new THREE.BoxGeometry(width-.14,.018,.02),chrome);bar.position.set(0,-.12+n*.095,-bodyLength/2-.13);bodyVisual.add(bar);}
   }
   if(styleIndex===4){
+   for(const side of [-1,1]){const lampRing=new THREE.Mesh(new THREE.TorusGeometry(.145,.026,8,24),chrome);lampRing.position.set(side*.72,.09,-bodyLength/2-.16);bodyVisual.add(lampRing);const roundLamp=new THREE.Mesh(new THREE.CircleGeometry(.12,24),ledWhite);roundLamp.position.set(side*.72,.09,-bodyLength/2-.19);bodyVisual.add(roundLamp);}
    const spare=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.2,32),carTrimMaterial);spare.rotation.x=Math.PI/2;spare.position.set(0,.35,bodyLength/2+.18);bodyVisual.add(spare);
    const spareHub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.22,24),chrome);spareHub.rotation.x=Math.PI/2;spareHub.position.set(0,.35,bodyLength/2+.2);bodyVisual.add(spareHub);
   }
