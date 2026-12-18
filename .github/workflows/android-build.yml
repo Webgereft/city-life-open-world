@@ -2,6 +2,13 @@ name: Build CITY LIFE for Android
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/android-build.yml'
+      - 'src/**'
+      - 'index.html'
 
 permissions:
   contents: read
