@@ -252,13 +252,13 @@ const garageLights=new THREE.PointLight(0xd6ffb2,18,28);garageLights.position.se
 // Freight depot: a compact loading warehouse beside the downtown road.
 const freightDepotPosition=new THREE.Vector3(-180,0,18);
 const freightWall=material(0x687a80,.82,.12),freightRoof=material(0x293a42,.48,.42),freightAccent=material(0xd6ff55,.42,.15);
-block(-180,2.4,28,17,4.8,12,freightWall,false);
-block(-180,4.95,28,17.4,.22,12.4,freightRoof,false);
-block(-180,2.0,21.88,7.2,3.8,.12,material(0x24343b,.48,.3),false);
-block(-180,4.75,21.78,10,.72,.16,freightAccent,false);
-worldCollision.addBox(-180,28,17,12);
-for(const x of [-187.8,-172.2])block(x,2.45,21.7,.22,4.8,.22,freightRoof,false);
-const freightBayLight=new THREE.PointLight(0xd6ffb2,12,24);freightBayLight.position.set(-180,4.5,22);scene.add(freightBayLight);
+block(-162,2.4,28,17,4.8,12,freightWall,false);
+block(-162,4.95,28,17.4,.22,12.4,freightRoof,false);
+block(-162,2.0,21.88,7.2,3.8,.12,material(0x24343b,.48,.3),false);
+block(-162,4.75,21.78,10,.72,.16,freightAccent,false);
+worldCollision.addBox(-162,28,17,12);
+for(const x of [-169.8,-154.2])block(x,2.45,21.7,.22,4.8,.22,freightRoof,false);
+const freightBayLight=new THREE.PointLight(0xd6ffb2,12,24);freightBayLight.position.set(-162,4.5,22);scene.add(freightBayLight);
 
 let seed=701;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
 const facadeMap=makeSurfaceMap('#e5e3dd',912,6,24000,1024);facadeMap.repeat.set(2,2);
