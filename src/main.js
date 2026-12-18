@@ -99,7 +99,16 @@ function updateGround(position){
 // Endless tiled road grid: road segments are recycled around the player.
 const roads=Array.from({length:15},(_,i)=>(i-7)*36);
 const roadTiles={vertical:[],horizontal:[],lastX:NaN,lastZ:NaN};
-// Recycled, instanced lane markings: dashed center divider plus continuous white edge lines.
+// Sidewalks and curbs are broken into block-length segments so they never form
+// bright transverse slabs across intersections.
+const sidewalkMaterial=M.walk,curbMaterial=material(0x858780);
+const sidewalkV=new THREE.InstancedMesh(new THREE.BoxGeometry(2,.16,24),sidewalkMaterial,21*20*2);
+const sidewalkH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.16,2),sidewalkMaterial,21*20*2);
+const curbV=new THREE.InstancedMesh(new THREE.BoxGeometry(.22,.22,24),curbMaterial,21*20*2);
+const curbH=new THREE.InstancedMesh(new THREE.BoxGeometry(24,.22,.22),curbMaterial,21*20*2);
+const sidewalkDummy=new THREE.Object3D();
+for(const mesh of [sidewalkV,sidewalkH,curbV,curbH]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);}
+// Recycled, instanced lane markings: a restrained centre divider and edge lines.
 const markingMaterial=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.88,metalness:0});
 const verticalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,2.5),markingMaterial,21*90);
 const horizontalDashes=new THREE.InstancedMesh(new THREE.BoxGeometry(2.5,.025,.14),markingMaterial,21*90);
@@ -131,8 +140,8 @@ function updateRoadMarkings(ix,iz,chunkX,chunkZ){
 }
 
 for(let i=0;i<21;i++){
- const v={road:block(0,-.04,0,12,.12,720,M.road,false),sideA:block(-7,-.005,0,2,.16,720,M.walk,false),sideB:block(7,-.005,0,2,.16,720,M.walk,false),curbA:block(-8.12,.09,0,.22,.22,720,material(0x858780),false),curbB:block(8.12,.09,0,.22,.22,720,material(0x858780),false)};
- const h={road:block(0,-.04,0,720,.12,12,M.road,false),sideA:block(0,-.005,-7,720,.16,2,M.walk,false),sideB:block(0,-.005,7,720,.16,2,M.walk,false),curbA:block(0,.09,-8.12,720,.22,.22,material(0x858780),false),curbB:block(0,.09,8.12,720,.22,.22,material(0x858780),false)};
+ const v={road:block(0,-.04,0,12,.12,720,M.road,false)};
+ const h={road:block(0,-.04,0,720,.12,12,M.road,false)};
  roadTiles.vertical.push(v);roadTiles.horizontal.push(h);
 }
 // Streamed street lamps: instanced meshes keep the night scene light on draw calls.
@@ -175,11 +184,24 @@ function updateEndlessRoads(position){
  roadTiles.lastX=ix;roadTiles.lastZ=iz;roadTiles.chunkX=chunkX;roadTiles.chunkZ=chunkZ;
  for(let i=0;i<21;i++){
   const vx=(ix+i-10)*36,vz=(iz+i-10)*36,v=roadTiles.vertical[i],h=roadTiles.horizontal[i];
-  for(const mesh of [v.road,v.sideA,v.sideB,v.curbA,v.curbB])mesh.position.z=chunkZ;
-  v.road.position.x=vx;v.sideA.position.x=vx-7;v.sideB.position.x=vx+7;v.curbA.position.x=vx-8.12;v.curbB.position.x=vx+8.12;
-  for(const mesh of [h.road,h.sideA,h.sideB,h.curbA,h.curbB])mesh.position.x=chunkX;
-  h.road.position.z=vz;h.sideA.position.z=vz-7;h.sideB.position.z=vz+7;h.curbA.position.z=vz-8.12;h.curbB.position.z=vz+8.12;
+  v.road.position.set(vx,-.04,chunkZ);
+  h.road.position.set(chunkX,-.04,vz);
  }
+ let sv=0,sh=0,cv=0,ch=0;
+ for(let i=0;i<21;i++){
+  const vx=(ix+i-10)*36,vz=(iz+i-10)*36;
+  for(let seg=0;seg<20;seg++){
+   const z=chunkZ-342+seg*36+18,x=chunkX-342+seg*36+18;
+   for(const side of [-1,1]){
+    sidewalkDummy.position.set(vx+side*7,-.005,z);sidewalkDummy.rotation.set(0,0,0);sidewalkDummy.updateMatrix();sidewalkV.setMatrixAt(sv++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(x,-.005,vz+side*7);sidewalkDummy.updateMatrix();sidewalkH.setMatrixAt(sh++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(vx+side*8.12,.09,z);sidewalkDummy.updateMatrix();curbV.setMatrixAt(cv++,sidewalkDummy.matrix);
+    sidewalkDummy.position.set(x,.09,vz+side*8.12);sidewalkDummy.updateMatrix();curbH.setMatrixAt(ch++,sidewalkDummy.matrix);
+   }
+  }
+ }
+ sidewalkV.count=sv;sidewalkH.count=sh;curbV.count=cv;curbH.count=ch;
+ for(const mesh of [sidewalkV,sidewalkH,curbV,curbH])mesh.instanceMatrix.needsUpdate=true;
  updateRoadMarkings(ix,iz,chunkX,chunkZ);
  updateStreetLamps(position,chunkX,chunkZ,ix,iz);
 }
@@ -409,13 +431,12 @@ function makeCar(x,z,angle,color,styleIndex=1){
    seam.position.set(side*(bodyWidth/2+.006),-.005,zOff);bodyVisual.add(seam);
   }
  }
- // Wheel-arch lips visually connect the fenders to the body without heavy geometry.
- const archMat=material(0x30383c,.72,.16);
+ // Flush painted fender lips: no dark half-torus can protrude beside the tires.
+ const archMat=paint;
  for(const side of [-1,1])for(const z of [-1.28,1.28]){
-  // Align each arch with the wheel plane and centre it on the tire.
-  const arch=new THREE.Mesh(new THREE.TorusGeometry(style.wheel+.085,.028,7,32,Math.PI),archMat);
-  arch.position.set(side*(bodyWidth/2-.015),.38,z);
-  arch.rotation.y=side*Math.PI/2;bodyVisual.add(arch);
+  const lip=new THREE.Mesh(new THREE.TorusGeometry(style.wheel+.055,.012,6,32,Math.PI),archMat);
+  lip.position.set(side*(bodyWidth/2-.012),.38,z);
+  lip.rotation.y=side*Math.PI/2;bodyVisual.add(lip);
  }
  for(const side of [-1,1]){const skirt=new THREE.Mesh(new THREE.BoxGeometry(.09,.16,bodyLength*.55),carTrimMaterial);skirt.position.set(side*(bodyWidth/2-.02),-.19,0);bodyVisual.add(skirt);}
  const frontBumper=new THREE.Mesh(new THREE.BoxGeometry(bodyWidth*.94,.16,.14),chrome);frontBumper.position.set(0,-.16,-bodyLength/2);bodyVisual.add(frontBumper);
@@ -559,34 +580,34 @@ function makeCar(x,z,angle,color,styleIndex=1){
  } 
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-1,1])for(const wz of [-1.28,1.28]){
-  const wheelRadius=style.wheel;
-  const w=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.24,32),carTrimMaterial);
-  w.rotation.z=Math.PI/2;w.position.set(wx,.38,wz);
-  w.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};g.add(w);
-  // Keep the rim, brake and hub nested inside the tire's outer sidewall.
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.65,wheelRadius*.65,.12,32),chrome);
-  rim.rotation.z=Math.PI/2;rim.position.set(wx*1.035,.38,wz);g.add(rim);
-  const brakeDisc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.49,wheelRadius*.49,.025,28),material(0x737b7d,.42,.72));
-  brakeDisc.rotation.z=Math.PI/2;brakeDisc.position.set(wx*1.075,.38,wz);g.add(brakeDisc);
-  const rimRing=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.72,.018,8,32),carTrimMaterial);
-  rimRing.rotation.y=Math.PI/2;rimRing.position.set(wx*1.105,.38,wz);g.add(rimRing);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.035,16),carTrimMaterial);
-  hub.rotation.z=Math.PI/2;hub.position.set(wx*1.115,.38,wz);g.add(hub);
-  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.064,.064,.025,20),chrome);
-  hubCap.rotation.z=Math.PI/2;hubCap.position.set(wx*1.14,.38,wz);g.add(hubCap);
+  const wheelRadius=style.wheel,wheel=new THREE.Group();
+  wheel.position.set(wx,.38,wz);g.add(wheel);
+  const tireMat=material(0x171b1e,.94,.02);
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.235,40,1,false),tireMat);
+  tire.rotation.z=Math.PI/2;wheel.add(tire);
+  const sidewallMat=material(0x24292c,.9,.02);
+  const outerX=Math.sign(wx)*.108;
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.69,wheelRadius*.69,.035,32),chrome);
+  rim.rotation.z=Math.PI/2;rim.position.x=outerX;wheel.add(rim);
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.52,wheelRadius*.52,.012,32),material(0x727b80,.42,.72));
+  disc.rotation.z=Math.PI/2;disc.position.x=outerX-Math.sign(wx)*.024;wheel.add(disc);
+  const sidewall=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.82,.018,7,36),sidewallMat);
+  sidewall.rotation.y=Math.PI/2;sidewall.position.x=outerX+Math.sign(wx)*.012;wheel.add(sidewall);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.022,20),carTrimMaterial);
+  hub.rotation.z=Math.PI/2;hub.position.x=outerX+Math.sign(wx)*.024;wheel.add(hub);
+  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.038,.038,.012,20),chrome);
+  hubCap.rotation.z=Math.PI/2;hubCap.position.x=outerX+Math.sign(wx)*.037;wheel.add(hubCap);
   if(styleIndex===10){
-   const blueCaliper=material(0x1767b8,.38,.32);
-   const caliper=new THREE.Mesh(new THREE.BoxGeometry(.035,.2,.11),blueCaliper);
-   caliper.position.set(wx*1.09,.4,wz-.12);g.add(caliper);
    const spokeMat=material(0xc5ccce,.24,.82);
    for(let spoke=0;spoke<10;spoke++){
     const a=spoke*Math.PI/5;
-    const bar=new THREE.Mesh(new THREE.BoxGeometry(.022,.22,.026),spokeMat);
-    bar.position.set(wx*1.105,.38+Math.cos(a)*wheelRadius*.34,wz+Math.sin(a)*wheelRadius*.34);
-    bar.rotation.x=-a;g.add(bar);
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(.025,.19,.035),spokeMat);
+    bar.position.set(outerX+Math.sign(wx)*.012,.38===0?0:Math.cos(a)*wheelRadius*.35,Math.sin(a)*wheelRadius*.35);
+    bar.rotation.x=-a;wheel.add(bar);
    }
   }
-  wheels.push(w);
+  tire.userData.suspension={baseY:.38,offset:0,velocity:0,front:wz<0,side:wx};
+  wheels.push(tire);
  }
  cars.push({group:g,wheels,bodyVisual,paint,bodyMesh:body,frontBumper,rearBumper,hood,damageVisuals,damage:0,speed:0,physics:createVehiclePhysics(),upgrades:{engine:0,grip:0},styleName:style.name});
 }
