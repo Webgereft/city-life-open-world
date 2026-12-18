@@ -9,6 +9,7 @@ on:
       - '.github/workflows/android-build.yml'
       - 'src/**'
       - 'index.html'
+      - 'vite.config.js'
 
 permissions:
   contents: read
@@ -35,7 +36,7 @@ jobs:
         run: npm install
 
       - name: Build game
-        run: npm run build
+        run: CAPACITOR_BUILD=1 npm run build
 
       - name: Generate Android project
         run: |
