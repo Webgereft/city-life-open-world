@@ -984,6 +984,63 @@ let ownedVehicleRecords=[];try{ownedVehicleRecords=JSON.parse(localStorage.getIt
 makeCar(-108.5,18,0,0x087ac4,12);
 ownedVehicleRecords.forEach((v,i)=>{if(Number.isInteger(v.styleIndex)&&v.styleIndex>=0&&v.styleIndex<carStyles.length){const restored=makeCar(12+i*7,4,0,Number(v.color)||0x4e7d9c,v.styleIndex);restored.owned=true;}});
 const citySystems=createCitySystems({THREE,scene,player,material});
+const freightDestinations=[
+ {name:'انبار شرق شهر',x:540,z:18},
+ {name:'مرکز پخش شمالی',x:-180,z:-540},
+ {name:'پایانه بار غرب',x:-540,z:18},
+ {name:'انبار جنوب شهر',x:180,z:540}
+];
+let freightOfferIndex=0,freightOffer=null,freightJob=null,freightMarker=null;
+const isFreightTruck=v=>!!(v&&v.styleIndex===13&&v.owned&&v.trailer);
+const freightRouteMeters=destination=>Math.round(Math.abs(destination.x-freightDepotPosition.x)+Math.abs(destination.z-freightDepotPosition.z));
+function freightOpen(){
+ if(paused)return;
+ if(!freightJob){freightOffer=freightDestinations[freightOfferIndex%freightDestinations.length];const meters=freightRouteMeters(freightOffer);$('#freight-destination').textContent=freightOffer.name;$('#freight-distance').textContent='مسافت مسیر شهری: '+meters.toLocaleString('fa-IR')+' متر';$('#freight-payment').textContent=(meters*5000).toLocaleString('fa-IR')+' تومان';}
+ else{$('#freight-destination').textContent='سفارش فعال: '+freightJob.destination.name;$('#freight-distance').textContent='به مقصد برو و بار را تحویل بده.';$('#freight-payment').textContent='درآمد: '+freightJob.fare.toLocaleString('fa-IR')+' تومان';}
+ $('#freight-status').textContent=freightJob?'یک بار در تریلی داری؛ برای دریافت پول به مقصد مشخص‌شده برو.':'برای دریافت سفارش باید با تریلی خودت رانندگی کنی.';
+ $('#freight').classList.remove('hidden');
+}
+function freightAccept(){
+ if(freightJob){$('#freight-status').textContent='اول سفارش فعلی را تحویل بده.';return;}
+ if(!driving||!isFreightTruck(car)){$('#freight-status').textContent='برای گرفتن بار باید تریلی خودت را خریده و سوارش شده باشی.';return;}
+ const destination=freightOffer||freightDestinations[0],meters=freightRouteMeters(destination);
+ freightJob={destination,meters,fare:meters*5000};
+ freightMarker=new THREE.Group();
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,9,10),new THREE.MeshBasicMaterial({color:0xffc857,transparent:true,opacity:.48}));
+ beam.position.y=5;freightMarker.add(beam);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.16,24),new THREE.MeshBasicMaterial({color:0xffc857}));
+ cap.position.y=.12;freightMarker.add(cap);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,8,32),new THREE.MeshBasicMaterial({color:0xffe6a1}));
+ ring.rotation.x=Math.PI/2;ring.position.y=.18;freightMarker.add(ring);
+ freightMarker.position.set(destination.x,0,destination.z);scene.add(freightMarker);
+ freightOfferIndex++;$('#freight').classList.add('hidden');
+ say('بارگیری انجام شد','به '+destination.name+' برو · '+meters.toLocaleString('fa-IR')+' متر');
+ $('#freight-status').textContent='بار داخل تریلی قرار گرفت.';
+}
+function freightComplete(){
+ if(!freightJob||!driving||!isFreightTruck(car))return;
+ const distance=car.group.position.distanceTo(new THREE.Vector3(freightJob.destination.x,0,freightJob.destination.z));
+ if(distance>15){say('هنوز به مقصد نرسیدی','به نشان زردرنگ مقصد نزدیک شو.');return;}
+ const payment=freightJob.fare;wallet+=payment;saveEconomy();refreshWallet();
+ if(freightMarker){scene.remove(freightMarker);freightMarker=null;}
+ freightJob=null;$('#freight-action').classList.add('hidden');
+ say('بار با موفقیت تحویل شد','+'+payment.toLocaleString('fa-IR')+' تومان به کیف پول اضافه شد.');
+ $('#freight-status').textContent='بار تحویل شد؛ می‌توانی سفارش بعدی را از انبار بگیری.';
+}
+function updateFreight(dt,position){
+ if(driving&&isFreightTruck(car)){
+  const hitch=new THREE.Vector3(0,0,3.8);car.group.localToWorld(hitch);
+  const trailerYaw=car.group.rotation.y;
+  car.trailer.group.position.set(hitch.x+Math.sin(trailerYaw)*4.3,0,hitch.z+Math.cos(trailerYaw)*4.3);
+  car.trailer.group.rotation.y=trailerYaw;car.trailer.yaw=trailerYaw;
+ }
+ if(freightMarker){freightMarker.rotation.y+=dt*.65;freightMarker.children[0].position.y=5+Math.sin(performance.now()*.002)*.35;}
+ const nearDepot=position.distanceTo(freightDepotPosition)<22;
+ $('#freight-depot-action')?.classList.toggle('hidden',!nearDepot);
+ const nearDrop=!!(freightJob&&driving&&isFreightTruck(car)&&car.group.position.distanceTo(new THREE.Vector3(freightJob.destination.x,0,freightJob.destination.z))<15);
+ $('#freight-action')?.classList.toggle('hidden',!nearDrop);
+ if(nearDrop&&$('#freight-action'))$('#freight-action').textContent='تحویل بار · +'+freightJob.fare.toLocaleString('fa-IR')+' تومان';
+}
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
@@ -1082,6 +1139,11 @@ function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-st
 $('#dealer-action')?.addEventListener('click',openDealer);$('#dealer-close')?.addEventListener('click',closeDealer);
 $('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c));
 $('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0x087ac4));
+$('#buy-truck')?.addEventListener('click',()=>buyDealerVehicle(13,2000000,0x356c83));
+$('#freight-depot-action')?.addEventListener('click',freightOpen);
+$('#freight-close')?.addEventListener('click',()=>$('#freight').classList.add('hidden'));
+$('#freight-accept')?.addEventListener('click',freightAccept);
+$('#freight-action')?.addEventListener('click',freightComplete);
 $('#property-action')?.addEventListener('click',openProperty);
 $('#property-close')?.addEventListener('click',closeProperty);
 $('#buy-rent-house')?.addEventListener('click',()=>buyProperty('rentHouse'));
@@ -1141,6 +1203,7 @@ const taxiInfo=citySystems.getTaxiInfo();
 const taxiRoute=$('#taxi-route');if(taxiRoute){taxiRoute.textContent=taxiInfo.length?taxiInfo.map((p,i)=>`DESTINATION ${i+1}: X ${Math.round(p.x)} · Z ${Math.round(p.z)} | ${Math.round(p.distance).toLocaleString('en-US')} m · FARE ${p.fare.toLocaleString('en-US')} T`).join(' • '):'No active passenger destination';}
 const mapLocation=$('#map-location');if(mapLocation){const p=driving&&car?car.group.position:player.position;mapLocation.textContent=`YOUR POSITION  X ${p.x.toFixed(1)} / Z ${p.z.toFixed(1)}`;}
 const currentPosition=driving&&car?car.group.position:player.position;
+updateFreight(dt,currentPosition);
 const nearDealer=Math.hypot(currentPosition.x+126,currentPosition.z-18)<24;
 $('#dealer-action')?.classList.toggle('hidden',!nearDealer);
 const nearProperty=Math.hypot(currentPosition.x-(-378),currentPosition.z-306)<13;
