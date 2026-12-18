@@ -1148,7 +1148,10 @@ function processPropertyIncome(dt){
 function openProperty(){if(paused)return;$('#property').classList.remove('hidden');$('#property-status').textContent='درآمد املاک به کیف پولت اضافه می‌شود.';refreshPropertyUI();}
 function closeProperty(){$('#property').classList.add('hidden');}
 
-function refreshWallet(){const el=$('#wallet-value');if(el)el.textContent=Math.floor(wallet).toLocaleString('en-US')+' T';}
+function refreshWallet(){const value=Math.floor(wallet).toLocaleString('en-US')+' T';const el=$('#wallet-value');if(el)el.textContent=value;const modal=$('#wallet-modal-value');if(modal)modal.textContent=value;}
+$('#wallet')?.addEventListener('click',()=>{refreshWallet();$('#wallet-modal')?.classList.remove('hidden');});
+$('#wallet-close')?.addEventListener('click',()=>$('#wallet-modal')?.classList.add('hidden'));
+$('#wallet-modal')?.addEventListener('click',e=>{if(e.target.id==='wallet-modal')e.currentTarget.classList.add('hidden');});
 refreshWallet();
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;yaw=car.group.rotation.y+yaw;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');$('#touch').classList.remove('driving');$('#touch-enter').textContent='ENTER CAR';say('Back on the street','Find another car or keep exploring.');return}
