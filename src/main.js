@@ -1137,9 +1137,16 @@ function openDealer(){if(paused)return;$('#dealer').classList.remove('hidden');$
 function closeDealer(){$('#dealer').classList.add('hidden');}
 function buyDealerVehicle(styleIndex,price,color){if(wallet<price){$('#dealer-status').textContent='Not enough money. You need '+(price-wallet).toLocaleString('en-US')+' T more.';return;}wallet-=price;refreshWallet();try{localStorage.setItem('city-life-wallet',String(wallet));}catch{}const spawn=(driving&&car?car.group.position:player.position).clone();const purchased=makeCar(spawn.x+Math.sin(yaw)*5,spawn.z+Math.cos(yaw)*5,yaw,color,styleIndex);purchased.owned=true;ownedVehicleRecords.push({styleIndex,color});try{localStorage.setItem('city-life-owned-vehicles',JSON.stringify(ownedVehicleRecords));}catch{}$('#dealer-status').textContent=purchased.styleName+' purchased for '+price.toLocaleString('en-US')+' T. It is parked beside you.';say('Vehicle purchased','Walk to your new vehicle and press E to drive.');}
 $('#dealer-action')?.addEventListener('click',openDealer);$('#dealer-close')?.addEventListener('click',closeDealer);
-$('#buy-sedan')?.addEventListener('click',()=>buyDealerVehicle(1,500000,0x4e7d9c));
-$('#buy-bus')?.addEventListener('click',()=>buyDealerVehicle(12,1000000,0x087ac4));
-$('#buy-truck')?.addEventListener('click',()=>buyDealerVehicle(13,2000000,0x356c83));
+const dealershipVehicles=[
+ [0,500000,0x4e7d9c],[1,650000,0x263e52],[2,1800000,0x8c2930],[3,1200000,0x526f83],
+ [4,2500000,0x35434b],[5,1400000,0x87949a],[6,2200000,0x303a49],[7,1000000,0x6b777d],
+ [8,750000,0xd3b34d],[9,2000000,0x8b969b],[10,900000,0x263b58],[11,550000,0x9b8b68],
+ [12,1600000,0x087ac4],[13,3000000,0x356c83]
+];
+document.querySelectorAll('[data-buy-style]').forEach(button=>button.addEventListener('click',()=>{
+ const item=dealershipVehicles.find(v=>v[0]===Number(button.dataset.buyStyle));
+ if(item)buyDealerVehicle(item[0],item[1],item[2]);
+}));
 $('#freight-depot-action')?.addEventListener('click',freightOpen);
 $('#freight-close')?.addEventListener('click',()=>$('#freight').classList.add('hidden'));
 $('#freight-accept')?.addEventListener('click',freightAccept);
