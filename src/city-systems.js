@@ -162,6 +162,15 @@ export function createCitySystems({scene,player,material}) {
         if(full){ctx.font='bold 4.7px sans-serif';ctx.fillStyle='#f4f0dc';ctx.fillText(landmark[0],bx-10,bz-11);}
         continue;
       }
+      if(gx===-4&&gz===0){
+        ctx.fillStyle='#344a4b';ctx.fillRect(bx-17,bz-17,34,34);
+        ctx.fillStyle='#d5b75e';ctx.fillRect(bx-9,bz-7,18,14);
+        ctx.strokeStyle='#fff0c1';ctx.lineWidth=1.1;ctx.strokeRect(bx-9,bz-7,18,14);
+        ctx.fillStyle='#26363b';ctx.fillRect(bx-6,bz-3,12,5);
+        ctx.fillStyle='#fff4d2';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('A',bx,bz+3);ctx.textAlign='start';
+        if(full){ctx.font='bold 4.7px sans-serif';ctx.fillStyle='#f4f0dc';ctx.fillText('AUTO MALL',bx-10,bz-11);}
+        continue;
+      }
       if(parks.some(([px,pz])=>px===gx&&pz===gz)){
         ctx.fillStyle='#527b55';ctx.fillRect(bx-10,bz-10,20,20);
         ctx.strokeStyle='#91b477';ctx.lineWidth=.8;ctx.strokeRect(bx-9.5,bz-9.5,19,19);
