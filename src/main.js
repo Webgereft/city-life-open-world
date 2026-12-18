@@ -921,15 +921,11 @@ function animate(now=performance.now()){
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio())});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);animate();
-// Keep the loading screen visible until the complete prebuilt city scene has
-// compiled its GPU programs and completed its first rendered frames.
-(async()=>{
- try{
-  if(typeof renderer.compileAsync==='function')await renderer.compileAsync(scene,camera);
-  else renderer.compile(scene,camera);
-  renderer.render(scene,camera);
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
- }catch(error){console.warn('CITY LIFE preload fallback:',error);}
+// The city geometry is built before the game loop starts. Do not block
+// mobile startup on compileAsync: some mobile GPUs never resolve it promptly.
+// The animation loop performs normal lazy shader compilation while the first
+// frames are rendered.
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
  $('#loading')?.remove();
  $('#hud')?.classList.remove('hidden');
-})();
+}));
