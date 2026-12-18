@@ -266,8 +266,42 @@ export function createCitySystems({scene,player,material}) {
   }
   function collideVehicle(vehicle){
     let strongest=null;
-    for(const p of pedestrians){const dx=vehicle.group.position.x-p.group.position.x,dz=vehicle.group.position.z-p.group.position.z,d=Math.hypot(dx,dz),min=2.05;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;const yaw=vehicle.group.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),vx=fx*vehicle.physics.speed+rx*vehicle.physics.lateralSpeed,vz=fz*vehicle.physics.speed+rz*vehicle.physics.lateralSpeed,into=vx*nx+vz*nz;if(into<0){const nvx=vx-1.35*into*nx,nvz=vz-1.35*into*nz;vehicle.physics.speed=nvx*fx+nvz*fz;vehicle.physics.lateralSpeed=nvx*rx+nvz*rz;vehicle.speed=vehicle.physics.speed;}strongest={x:nx,z:nz,depth,kind:'pedestrian',impact:Math.min(1,Math.abs(into)/15)};}}
-    for(const t of traffic){const dx=vehicle.group.position.x-t.group.position.x,dz=vehicle.group.position.z-t.group.position.z,d=Math.hypot(dx,dz),min=2.7;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;vehicle.physics.speed*=.45;vehicle.physics.lateralSpeed*=.5;vehicle.speed=vehicle.physics.speed;strongest={x:nx,z:nz,depth,kind:'traffic',impact:.35};}}
+    const physics=vehicle.physics||(vehicle.physics={speed:0,lateralSpeed:0});
+    const vehicleYaw=vehicle.group.rotation.y;
+    const vehicleForward={x:-Math.sin(vehicleYaw),z:-Math.cos(vehicleYaw)};
+    const vehicleRight={x:Math.cos(vehicleYaw),z:-Math.sin(vehicleYaw)};
+    const vehicleHalfLength=vehicle.styleIndex===12?4.25:2.2;
+    const vehicleHalfWidth=vehicle.styleIndex===12?1.24:1.08;
+    for(const t of traffic){
+      const dx=vehicle.group.position.x-t.group.position.x,dz=vehicle.group.position.z-t.group.position.z;
+      const trafficYaw=t.group.rotation.y;
+      const tf={x:-Math.sin(trafficYaw),z:-Math.cos(trafficYaw)};
+      const tr={x:Math.cos(trafficYaw),z:-Math.sin(trafficYaw)};
+      let minOverlap=Infinity,normal=null,colliding=true;
+      for(const axis of [vehicleForward,vehicleRight,tf,tr]){
+        const vehicleRadius=vehicleHalfLength*Math.abs(vehicleForward.x*axis.x+vehicleForward.z*axis.z)+vehicleHalfWidth*Math.abs(vehicleRight.x*axis.x+vehicleRight.z*axis.z);
+        const trafficRadius=1.92*Math.abs(tf.x*axis.x+tf.z*axis.z)+.91*Math.abs(tr.x*axis.x+tr.z*axis.z);
+        const signed=dx*axis.x+dz*axis.z,overlap=vehicleRadius+trafficRadius-Math.abs(signed);
+        if(overlap<=0){colliding=false;break;}
+        if(overlap<minOverlap){minOverlap=overlap;const sign=signed>=0?1:-1;normal={x:axis.x*sign,z:axis.z*sign};}
+      }
+      if(!colliding||!normal)continue;
+      vehicle.group.position.x+=normal.x*(minOverlap+.025);
+      vehicle.group.position.z+=normal.z*(minOverlap+.025);
+      const yaw=vehicle.group.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+      const trafficVX=tf.x*t.dir*(t.currentSpeed??t.speed),trafficVZ=tf.z*t.dir*(t.currentSpeed??t.speed);
+      const relativeVX=fx*physics.speed+rx*physics.lateralSpeed-trafficVX,relativeVZ=fz*physics.speed+rz*physics.lateralSpeed-trafficVZ;
+      const closing=relativeVX*normal.x+relativeVZ*normal.z;
+      if(closing<0){
+        const impulse=closing*1.18,resolvedVX=fx*physics.speed+rx*physics.lateralSpeed-impulse*normal.x,resolvedVZ=fz*physics.speed+rz*physics.lateralSpeed-impulse*normal.z;
+        physics.speed=resolvedVX*fx+resolvedVZ*fz;physics.lateralSpeed=resolvedVX*rx+resolvedVZ*rz;vehicle.speed=physics.speed;
+      }
+      strongest={x:normal.x,z:normal.z,depth:minOverlap,kind:'traffic',impact:Math.min(1,Math.abs(closing)/18)};
+    }
+    for(const p of pedestrians){
+      const dx=vehicle.group.position.x-p.group.position.x,dz=vehicle.group.position.z-p.group.position.z,d=Math.hypot(dx,dz),min=vehicleHalfLength*.55+vehicleHalfWidth*.55+.45;
+      if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;const yaw=vehicle.group.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),vx=fx*physics.speed+rx*physics.lateralSpeed,vz=fz*physics.speed+rz*physics.lateralSpeed,into=vx*nx+vz*nz;if(into<0){const nvx=vx-1.25*into*nx,nvz=vz-1.25*into*nz;physics.speed=nvx*fx+nvz*fz;physics.lateralSpeed=nvx*rx+nvz*rz;vehicle.speed=physics.speed;}strongest={x:nx,z:nz,depth,kind:'pedestrian',impact:Math.min(1,Math.abs(into)/18)};}
+    }
     return strongest;
   }
   let simTime=0,lastPlayerX=player.position.x,lastPlayerZ=player.position.z;
@@ -301,7 +335,7 @@ export function createCitySystems({scene,player,material}) {
         if(other===t||other.axis!==axis||other.dir!==t.dir)continue;
         const dx=other.group.position.x-t.group.position.x,dz=other.group.position.z-t.group.position.z;
         const ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX);
-        if(ahead>0&&ahead<11&&lateral<1.4)targetSpeed=Math.min(targetSpeed,t.speed*THREE.MathUtils.clamp((ahead-2.8)/8.2,.12,1));
+        if(ahead>0&&ahead<20&&lateral<1.65)targetSpeed=Math.min(targetSpeed,Math.max(0,(ahead-4.8)/15.2)*t.speed);
       }
       t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed??t.speed,targetSpeed,3.8,dt);
       const delta=t.dir*t.currentSpeed*dt;
@@ -311,6 +345,20 @@ export function createCitySystems({scene,player,material}) {
       else t.group.position.z=t.dir<0?-1.65:1.65;
       t.group.rotation.y=axis===0?(t.dir<0?0:Math.PI):(t.dir<0?Math.PI/2:-Math.PI/2);
       t.wheels.forEach(w=>w.rotation.x+=dt*t.currentSpeed*2);
+    }
+    // Final same-lane separation pass prevents NPC traffic cars from overlapping.
+    for(let i=0;i<traffic.length;i++)for(let j=i+1;j<traffic.length;j++){
+      const a=traffic[i],b=traffic[j];
+      if(a.axis!==b.axis||a.dir!==b.dir)continue;
+      const dirX=a.axis===1?a.dir:0,dirZ=a.axis===0?a.dir:0;
+      const dx=b.group.position.x-a.group.position.x,dz=b.group.position.z-a.group.position.z;
+      const ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX),safeGap=4.65;
+      if(lateral<1.7&&Math.abs(ahead)<safeGap){
+        const front=ahead>=0?b:a,rear=ahead>=0?a:b;
+        rear.currentSpeed=Math.min(rear.currentSpeed??rear.speed,front.currentSpeed??front.speed);
+        if(rear.axis===0)rear.group.position.z=front.group.position.z-rear.dir*safeGap;
+        else rear.group.position.x=front.group.position.x-rear.dir*safeGap;
+      }
     }
     for(const p of pedestrians){
       if(p.taxiArrow){p.taxiArrow.visible=p.taxiEligible&&p.group.visible;p.taxiArrow.position.y=1.95+Math.sin(simTime*3+p.phase)*.12;p.taxiArrow.rotation.y=Math.sin(simTime*1.3+p.phase)*.18;}
