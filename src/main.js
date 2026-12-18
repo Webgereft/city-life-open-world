@@ -1045,6 +1045,8 @@ function updateFreight(dt,position){
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
 let wallet=100000;try{const saved=Number(localStorage.getItem('city-life-wallet'));if(Number.isFinite(saved)&&saved>=0)wallet=saved;}catch{}
+const TEST_BONUS_KEY='city-life-test-bonus-10m-v1';
+try{if(localStorage.getItem(TEST_BONUS_KEY)!=='granted'){wallet+=10000000;localStorage.setItem('city-life-wallet',String(wallet));localStorage.setItem(TEST_BONUS_KEY,'granted');}}catch{}
 const PROPERTY_KEY='city-life-properties';
 let propertyState={houses:0,tower:false,companies:0,rentHouseUntil:0,rentTowerUntil:0};
 try{const saved=JSON.parse(localStorage.getItem(PROPERTY_KEY)||'null');if(saved&&typeof saved==='object')propertyState={...propertyState,...saved};}catch{}
