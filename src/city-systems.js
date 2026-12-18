@@ -97,8 +97,41 @@ export function createCitySystems({scene,player,material}) {
     }
     const axis=i%2,lane=(i%4<2?-1:1)*9.2,start=-165+Math.floor(i/2)*30;
     person.position.set(axis?start:lane,0,axis?lane:start);scene.add(person);
-    pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:.82+(i%6)*.105,lookPhase:i*.91,panicUntil:0,fleeX:0,fleeZ:0});
+    const taxiEligible=[2,6,10,14,18,22].includes(i);
+    let taxiArrow=null;
+    if(taxiEligible){
+      taxiArrow=new THREE.Group();
+      const arrowStem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.28,8),new THREE.MeshBasicMaterial({color:0xd6ff55}));
+      arrowStem.position.y=.2;taxiArrow.add(arrowStem);
+      const arrowHead=new THREE.Mesh(new THREE.ConeGeometry(.14,.22,8),new THREE.MeshBasicMaterial({color:0xd6ff55}));
+      arrowHead.position.y=.43;taxiArrow.add(arrowHead);
+      taxiArrow.position.y=1.95;person.add(taxiArrow);
+    }
+    pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:.82+(i%6)*.105,lookPhase:i*.91,panicUntil:0,fleeX:0,fleeZ:0,taxiEligible,taxiArrow});
   }
+  const taxiPassengers=[];
+  const taxiDestinationMaterial=new THREE.MeshStandardMaterial({color:0xffc857,emissive:0x9a5c12,roughness:.35});
+  let taxiEarnings=0;
+  function findTaxiOffer(vehicle){
+    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=4)return null;
+    let best=null,bestDistance=6.2;
+    for(const p of pedestrians){if(!p.taxiEligible||!p.group.visible)continue;const d=Math.hypot(vehicle.group.position.x-p.group.position.x,vehicle.group.position.z-p.group.position.z);if(d<bestDistance){best=p;bestDistance=d;}}
+    return best;
+  }
+  function boardTaxiPassenger(vehicle){
+    const npc=findTaxiOffer(vehicle);if(!npc)return false;
+    const gx=(Math.floor(Math.random()*25)-12)*36+((Math.random()-.5)*8);
+    const gz=(Math.floor(Math.random()*25)-12)*36+((Math.random()-.5)*8);
+    const destination=new THREE.Vector3(gx,0,gz);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.13,8,28),taxiDestinationMaterial);ring.rotation.x=Math.PI/2;ring.position.set(gx,.24,gz);scene.add(ring);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.09,.55,4.2,10,1,true),new THREE.MeshBasicMaterial({color:0xffc857,transparent:true,opacity:.22,side:THREE.DoubleSide}));beam.position.set(gx,2.1,gz);scene.add(beam);
+    npc.group.visible=false;npc.taxiEligible=false;
+    taxiPassengers.push({npc,destination,distance:0,lastX:vehicle.group.position.x,lastZ:vehicle.group.position.z,ring,beam});
+    return true;
+  }
+  function getTaxiOffer(vehicle){return findTaxiOffer(vehicle)!==null;}
+  function getTaxiCount(){return taxiPassengers.length;}
+  function consumeTaxiEarnings(){const amount=taxiEarnings;taxiEarnings=0;return amount;}
   const objectives=[
     {name:'Visit the central plaza',x:0,z:0,detail:'Head to the heart of Downtown.'},
     {name:'Explore the green park',x:-18,z:54,detail:'Find a quiet green corner of the city.'},
@@ -189,6 +222,7 @@ export function createCitySystems({scene,player,material}) {
         ctx.strokeStyle='#d5e0d5';ctx.lineWidth=.38;ctx.strokeRect(x-bw/2,z-bd/2,bw,bd);
       }
     }
+    taxiPassengers.forEach(p=>{ctx.beginPath();ctx.fillStyle='#ffc857';ctx.arc(p.destination.x,p.destination.z,3.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0c8';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.destination.x,p.destination.z,5.2,0,Math.PI*2);ctx.stroke();});
     objectives.forEach((o,i)=>{if(i>=objectiveIndex){ctx.beginPath();ctx.fillStyle=i===objectiveIndex?'#d6ff55':'#a9bca1';ctx.arc(o.x,o.z,i===objectiveIndex?2.8:2,0,Math.PI*2);ctx.fill();ctx.strokeStyle=i===objectiveIndex?'#f4ffd0':'#e0e9d8';ctx.lineWidth=.75;ctx.beginPath();ctx.arc(o.x,o.z,4.2,0,Math.PI*2);ctx.stroke();}});
     ctx.strokeStyle='#e3e7d4';ctx.lineWidth=1.5;ctx.strokeRect(-504,-504,1008,1008);
     const heading=vehicle?vehicle.group.rotation.y:player.rotation.y;
@@ -259,6 +293,7 @@ export function createCitySystems({scene,player,material}) {
       t.wheels.forEach(w=>w.rotation.x+=dt*t.currentSpeed*2);
     }
     for(const p of pedestrians){
+      if(p.taxiArrow){p.taxiArrow.visible=p.taxiEligible&&p.group.visible;p.taxiArrow.position.y=1.95+Math.sin(simTime*3+p.phase)*.12;p.taxiArrow.rotation.y=Math.sin(simTime*1.3+p.phase)*.18;}
       const dx=p.group.position.x-actorX,dz=p.group.position.z-actorZ,distance=Math.hypot(dx,dz);
       if(threatSpeed>1.45&&distance<15){
         const tClosest=(dx*threatVX+dz*threatVZ)/(threatSpeed*threatSpeed);
@@ -295,6 +330,18 @@ export function createCitySystems({scene,player,material}) {
       p.head.rotation.z=Math.sin(p.phase)*.018;
       p.head.rotation.y=panicking?THREE.MathUtils.damp(p.head.rotation.y,0,5,dt):Math.sin(p.phase*.43+p.lookPhase)*.12;
     }
+    if(controlled){
+      for(let i=taxiPassengers.length-1;i>=0;i--){
+        const passenger=taxiPassengers[i],step=Math.hypot(controlled.position.x-passenger.lastX,controlled.position.z-passenger.lastZ);
+        passenger.distance+=step;passenger.lastX=controlled.position.x;passenger.lastZ=controlled.position.z;
+        if(Math.hypot(controlled.position.x-passenger.destination.x,controlled.position.z-passenger.destination.z)<6){
+          taxiEarnings+=Math.floor(passenger.distance*50);
+          passenger.ring.removeFromParent();passenger.beam.removeFromParent();
+          passenger.npc.group.position.set(passenger.destination.x,0,passenger.destination.z);passenger.npc.group.visible=true;passenger.npc.taxiEligible=false;
+          taxiPassengers.splice(i,1);
+        }
+      }
+    }
     const pos=controlled?controlled.position:player.position;
     if(objectiveIndex<objectives.length){
       const target=objectives[objectiveIndex];
@@ -303,5 +350,5 @@ export function createCitySystems({scene,player,material}) {
     markers.forEach((m,i)=>{const active=i===objectiveIndex;m.ring.visible=active;m.beam.visible=active;if(active){m.ring.rotation.z+=dt*.65;m.beam.material.opacity=.13+Math.sin(performance.now()*.002)*.06;}});
     drawMap(vehicle);
   }
-  return {update,collidePlayer,collideVehicle};
+  return {update,collidePlayer,collideVehicle,getTaxiOffer,boardTaxiPassenger,getTaxiCount,consumeTaxiEarnings};
 }
