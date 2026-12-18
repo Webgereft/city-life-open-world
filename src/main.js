@@ -9,10 +9,10 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // High-resolution rendering: target up to 4K physical pixels on desktop, with a safe mobile cap.
 const deviceMemory=navigator.deviceMemory||4;
-const renderPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.65:1.25):2);
+const renderPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.15:1):1.6);
 const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>=6,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 renderer.setPixelRatio(renderPixelRatio());renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 // A small procedural studio/city-sky environment gives glass and metallic paint something to reflect.
 const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
@@ -32,7 +32,7 @@ scene.environment=cityEnvironment;
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
 const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:(deviceMemory>=8?4096:2048),mobileGraphics?1024:(deviceMemory>=8?4096:2048));sun.shadow.camera.left=-54;sun.shadow.camera.right=54;sun.shadow.camera.top=54;sun.shadow.camera.bottom=-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1536),mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1536));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.2,metalness:.2,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.05,emissive:0xffc979,emissiveIntensity:.06});
@@ -857,7 +857,8 @@ $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
 if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/4';
 if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/4 · Gold marker = destination';
 const target=driving&&car?car.group.position:player.position,dist=(driving?11.5:8.5)*cameraZoom,orbitYaw=driving&&car?car.group.rotation.y+yaw:yaw,offset=new THREE.Vector3(Math.sin(orbitYaw)*dist*Math.cos(pitch),2.2+Math.sin(pitch)*dist,Math.cos(orbitYaw)*dist*Math.cos(pitch));camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
-function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
+let renderFrame=0;
+function animate(){requestAnimationFrame(animate);try{update(Math.min(clock.getDelta(),.05));}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}try{if(++renderFrame%3===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(renderPixelRatio())});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);animate();
 // Keep the loading screen visible until the complete prebuilt city scene has
