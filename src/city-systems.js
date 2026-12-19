@@ -339,8 +339,9 @@ export function createCitySystems({scene,player,material}) {
       }
       t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed??t.speed,targetSpeed,3.8,dt);
       const delta=t.dir*t.currentSpeed*dt;
-      if(axis===0){t.group.position.z+=delta;if(t.group.position.z>190)t.group.position.z=-190;if(t.group.position.z< -190)t.group.position.z=190;}
-      else{t.group.position.x+=delta;if(t.group.position.x>190)t.group.position.x=-190;if(t.group.position.x< -190)t.group.position.x=190;}
+      if(axis===0){t.group.position.z+=delta;if(t.group.position.z>540)t.group.position.z=-540;if(t.group.position.z< -540)t.group.position.z=540;}
+      else{t.group.position.x+=delta;if(t.group.position.x>540)t.group.position.x=-540;if(t.group.position.x< -540)t.group.position.x=540;}
+      t.group.visible=Math.hypot(t.group.position.x-actorX,t.group.position.z-actorZ)<260;
       if(axis===0)t.group.position.x=t.dir<0?1.65:-1.65;
       else t.group.position.z=t.dir<0?-1.65:1.65;
       t.group.rotation.y=axis===0?(t.dir<0?0:Math.PI):(t.dir<0?Math.PI/2:-Math.PI/2);
@@ -361,9 +362,9 @@ export function createCitySystems({scene,player,material}) {
       }
     }
     for(const p of pedestrians){
+      const dx=p.group.position.x-actorX,dz=p.group.position.z-actorZ,distance=Math.hypot(dx,dz);
       p.group.visible=!p.boarded&&distance<155;
       if(p.taxiArrow){p.taxiArrow.visible=p.taxiEligible&&p.group.visible;p.taxiArrow.position.y=1.95+Math.sin(simTime*3+p.phase)*.12;p.taxiArrow.rotation.y=Math.sin(simTime*1.3+p.phase)*.18;}
-      const dx=p.group.position.x-actorX,dz=p.group.position.z-actorZ,distance=Math.hypot(dx,dz);
       if(threatSpeed>1.45&&distance<15){
         const tClosest=(dx*threatVX+dz*threatVZ)/(threatSpeed*threatSpeed);
         if(tClosest>.02&&tClosest<2.35){
