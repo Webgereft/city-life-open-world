@@ -17,13 +17,13 @@ function integrateVehicle(car,input,dt){
   const p=car.physics||(car.physics=createVehiclePhysics());
   const g=car.group;
   const isBus=car.styleIndex===12;
-  const mass=isBus?9800:1420;
-  const engineForce=(isBus?24500:7900)*(1+(car.upgrades?.engine||p.engineLevel||0)*.13)*(1-(car.damage||0)*.34);
-  const brakeForce=(isBus?52000:17800);
-  const wheelbase=isBus?5.8:2.72;
+  const mass=isBus?10500:1420;
+  const engineForce=(isBus?31500:7900)*(1+(car.upgrades?.engine||p.engineLevel||0)*.13)*(1-(car.damage||0)*.34);
+  const brakeForce=(isBus?65000:17800);
+  const wheelbase=isBus?5.45:2.72;
   const gravity=9.81;
-  const baseGrip=(isBus ? .82 : 1.12)*(1+(car.upgrades?.grip||p.gripLevel||0)*.11)*(1-(car.damage||0)*.22);
-  const maxSpeed=isBus?31:49;
+  const baseGrip=(isBus ? .9 : 1.12)*(1+(car.upgrades?.grip||p.gripLevel||0)*.11)*(1-(car.damage||0)*.22);
+  const maxSpeed=isBus?27:49;
   const throttle=clamp(input.throttle||0,-1,1);
   const steer=clamp(input.steer||0,-1,1);
   const handbrake=!!input.handbrake;
@@ -32,8 +32,8 @@ function integrateVehicle(car,input,dt){
   const yaw=g.rotation.y;
 
   // Speed-sensitive steering with realistic steering-wheel return.
-  const steerReduction=1/(1+speedAbs*(isBus ? .052 : .032));
-  const maxSteer=(isBus ? .36 : .56)*steerReduction;
+  const steerReduction=1/(1+speedAbs*(isBus ? .038 : .032));
+  const maxSteer=(isBus ? .42 : .56)*steerReduction;
   const targetSteer=steer*maxSteer;
   p.steerAngle=damp(p.steerAngle,targetSteer,steer===0?10:6.5,dt);
 
@@ -67,23 +67,23 @@ function integrateVehicle(car,input,dt){
   const lateralCapacity=gravity*baseGrip*Math.sqrt(Math.max(.04,1-longitudinalUse*longitudinalUse))*(1-Math.abs(loadTransfer)*.12);
   const speedForGrip=Math.max(0.5,speedAbs);
   const desiredYawRate=(p.speed/wheelbase)*Math.tan(p.steerAngle);
-  const understeer=1+speedAbs*speedAbs*(isBus ? .0015 : .00072);
+  const understeer=1+speedAbs*speedAbs*(isBus ? .00105 : .00072);
   const stableYaw=desiredYawRate/understeer;
-  const maxYaw=(isBus ? .62 : 1.85)*clamp(lateralCapacity/gravity,.25,1.1);
+  const maxYaw=(isBus ? .76 : 1.85)*clamp(lateralCapacity/gravity,.25,1.1);
   const yawTarget=clamp(stableYaw,-maxYaw,maxYaw);
 
   // Tire lateral force relaxes slip progressively; handbrake releases rear grip for controlled slides.
-  const lateralDemand=(p.speed*p.yawRate-p.lateralSpeed)*(isBus?2.6:4.8);
+  const lateralDemand=(p.speed*p.yawRate-p.lateralSpeed)*(isBus?3.15:4.8);
   const lateralForce=clamp(lateralDemand,-lateralCapacity*handbrakeGrip,lateralCapacity*handbrakeGrip);
   p.lateralAccel=lateralForce;
   p.lateralSpeed+=lateralForce*dt;
-  p.lateralSpeed*=Math.exp(-(handbrake?1.1:(isBus?3.8:6.8))*dt);
+  p.lateralSpeed*=Math.exp(-(handbrake?1.1:(isBus?4.8:6.8))*dt);
   p.slipAngle=Math.atan2(p.lateralSpeed,Math.max(.5,speedAbs));
 
   // Yaw inertia and tire-force authority prevent instant rotation at low speed.
   const yawAuthority=clamp(speedAbs/(isBus?3.5:2.2),0,1);
   const yawRateTarget=yawTarget*yawAuthority;
-  p.yawRate=damp(p.yawRate,yawRateTarget,(isBus?2.8:4.5)+(lateralCapacity*.12),dt);
+  p.yawRate=damp(p.yawRate,yawRateTarget,(isBus?3.6:4.5)+(lateralCapacity*.12),dt);
   if(speedAbs<.12){p.yawRate*=Math.exp(-7*dt);p.lateralSpeed*=Math.exp(-5*dt);}
 
   const oldSpeed=p.speed;
@@ -107,7 +107,7 @@ function integrateVehicle(car,input,dt){
 
   if(car.bodyVisual){
     const pitch=clamp(-p.longitudinalAccel/gravity*(isBus ? .035 : .052),-.11,.11);
-    const roll=clamp(-p.lateralAccel/gravity*(isBus ? .045 : .072),-.13,.13);
+    const roll=clamp(-p.lateralAccel/gravity*(isBus ? .038 : .072),-.13,.13);
     car.bodyVisual.rotation.x=damp(car.bodyVisual.rotation.x,pitch,5.5,dt);
     car.bodyVisual.rotation.z=damp(car.bodyVisual.rotation.z,roll,6.5,dt);
   }
