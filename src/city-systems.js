@@ -102,7 +102,7 @@ export function createCitySystems({scene,player,material}) {
     const axis=i%2,lane=(i%4<2?-1:1)*9.2,start=-165+Math.floor(i/2)*30;
     person.position.set(axis?start:lane,0,axis?lane:start);scene.add(person);
     const taxiEligible=i%2===1;
-    if(taxiEligible){
+    if(taxiEligible&&taxiStandIndex<9){
       const stand=taxiStandPoints[taxiStandIndex++];person.position.set(stand[0],0,stand[1]);
       const sign=new THREE.Group();sign.position.set(stand[0]+(stand[0]>0?2.1:-2.1),0,stand[1]);scene.add(sign);
       const pole=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,1.9,8),taxiSignDark);pole.position.y=.95;sign.add(pole);
@@ -125,7 +125,7 @@ export function createCitySystems({scene,player,material}) {
   const taxiDestinationMaterial=new THREE.MeshStandardMaterial({color:0xffc857,emissive:0x9a5c12,roughness:.35});
   let taxiEarnings=0;
   function findTaxiOffer(vehicle){
-    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=6)return null;
+    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=4)return null;
     let best=null,bestDistance=6.2;
     for(const p of pedestrians){if(!p.taxiEligible||!p.group.visible)continue;const d=Math.hypot(vehicle.group.position.x-p.group.position.x,vehicle.group.position.z-p.group.position.z);if(d<bestDistance){best=p;bestDistance=d;}}
     return best;
