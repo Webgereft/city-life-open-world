@@ -119,7 +119,7 @@ export function createCitySystems({scene,player,material}) {
       arrowHead.position.y=.43;taxiArrow.add(arrowHead);
       taxiArrow.position.y=1.95;person.add(taxiArrow);
     }
-    pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:.82+(i%6)*.105,lookPhase:i*.91,panicUntil:0,fleeX:0,fleeZ:0,taxiEligible,taxiArrow});
+    pedestrians.push({group:person,legs,arms,torso,head,axis,dir:i%3===0?-1:1,phase:i*.7,speed:.82+(i%6)*.105,lookPhase:i*.91,panicUntil:0,fleeX:0,fleeZ:0,taxiEligible,taxiArrow,brainTimer:.25+(i%7)*.13,idleUntil:0,attentionUntil:0,attentionX:0,attentionZ:0});
   }
   const taxiPassengers=[];
   const taxiDestinationMaterial=new THREE.MeshStandardMaterial({color:0xffc857,emissive:0x9a5c12,roughness:.35});
@@ -377,6 +377,14 @@ export function createCitySystems({scene,player,material}) {
       }
       const panicking=!p.taxiEligible&&simTime<p.panicUntil;
       let walkSpeed=p.taxiEligible?.12:p.speed;
+      // Lightweight local behavior brain: periodically choose to pause, notice nearby activity,
+      // and resume walking. Decisions are staggered so the crowd stays cheap to simulate.
+      p.brainTimer-=dt;
+      if(p.brainTimer<=0){
+        p.brainTimer=.55+(Math.abs(Math.sin(p.phase+p.lookPhase))*1.15);
+        if(!p.taxiEligible&&!panicking&&distance>10&&Math.random()<.16)p.idleUntil=simTime+.45+Math.random()*1.25;
+        if(distance<10){p.attentionUntil=simTime+.8+Math.random()*.7;p.attentionX=actorX;p.attentionZ=actorZ;}
+      }
       if(p.taxiEligible){
         p.group.rotation.y=THREE.MathUtils.damp(p.group.rotation.y,Math.atan2(actorX-p.group.position.x,actorZ-p.group.position.z),1.2,dt);
       }else if(panicking){
@@ -384,7 +392,7 @@ export function createCitySystems({scene,player,material}) {
         p.group.position.x+=p.fleeX*walkSpeed*dt;
         p.group.position.z+=p.fleeZ*walkSpeed*dt;
         p.group.rotation.y=Math.atan2(-p.fleeX,-p.fleeZ);
-      }else{
+      }else if(simTime>=p.idleUntil){
         const step=p.dir*p.speed*dt;
         if(p.axis===0){p.group.position.x+=step;if(p.group.position.x>185)p.dir=-1;if(p.group.position.x< -185)p.dir=1;}
         else{p.group.position.z+=step;if(p.group.position.z>185)p.dir=-1;if(p.group.position.z< -185)p.dir=1;}
@@ -398,7 +406,7 @@ export function createCitySystems({scene,player,material}) {
       p.torso.position.y=.84+Math.abs(Math.sin(p.phase*2))*(panicking?.035:.018);
       p.torso.rotation.z=Math.sin(p.phase)*(panicking?.035:.012);
       p.head.rotation.z=Math.sin(p.phase)*.018;
-      p.head.rotation.y=panicking?THREE.MathUtils.damp(p.head.rotation.y,0,5,dt):Math.sin(p.phase*.43+p.lookPhase)*.12;
+      p.head.rotation.y=panicking?THREE.MathUtils.damp(p.head.rotation.y,0,5,dt):simTime<p.attentionUntil?THREE.MathUtils.damp(p.head.rotation.y,Math.atan2(p.attentionX-p.group.position.x,p.attentionZ-p.group.position.z)-p.group.rotation.y,3.2,dt):THREE.MathUtils.damp(p.head.rotation.y,Math.sin(p.phase*.43+p.lookPhase)*.12,2,dt);
     }
     if(controlled){
       for(let i=taxiPassengers.length-1;i>=0;i--){
