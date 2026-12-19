@@ -1207,7 +1207,7 @@ $('#sell-property-tower')?.addEventListener('click',()=>sellProperty('tower'));
 $('#sell-property-company')?.addEventListener('click',()=>sellProperty('company'));
 $('#taxi-action')?.addEventListener('click',()=>{
  if(!driving||!car)return;
- if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/6 · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
+ if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),capacity=car.styleIndex===12?10:4,p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/'+capacity+' · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
 });
 $('#garage-close').addEventListener('click',garageClose);
 $('#garage-touch')?.addEventListener('click',garageOpen);
@@ -1260,8 +1260,9 @@ $('#dealer-action')?.classList.toggle('hidden',!nearDealer);
 const nearProperty=Math.hypot(currentPosition.x-(-378),currentPosition.z-306)<26;
 $('#property-action')?.classList.toggle('hidden',!nearProperty);
 $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
-if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/6';
-if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/6 · Gold marker = destination';
+const taxiCapacity=driving&&car&&car.styleIndex===12?10:4;
+if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/'+taxiCapacity;
+if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/'+taxiCapacity+' · Gold marker = destination';
 const target=driving&&car?car.group.position:player.position,dist=(driving?11.5:8.5)*cameraZoom,orbitYaw=driving&&car?car.group.rotation.y+yaw:yaw,offset=new THREE.Vector3(Math.sin(orbitYaw)*dist*Math.cos(pitch),2.2+Math.sin(pitch)*dist,Math.cos(orbitYaw)*dist*Math.cos(pitch));camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 const TARGET_FPS=120,FRAME_INTERVAL=1000/TARGET_FPS;
 let renderFrame=0,lastFrameTime=0;
