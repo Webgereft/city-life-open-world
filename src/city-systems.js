@@ -125,7 +125,7 @@ export function createCitySystems({scene,player,material}) {
   const taxiDestinationMaterial=new THREE.MeshStandardMaterial({color:0xffc857,emissive:0x9a5c12,roughness:.35});
   let taxiEarnings=0;
   function findTaxiOffer(vehicle){
-    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=4)return null;
+    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=(vehicle.styleIndex===12?10:4))return null;
     let best=null,bestDistance=6.2;
     for(const p of pedestrians){if(!p.taxiEligible||!p.group.visible)continue;const d=Math.hypot(vehicle.group.position.x-p.group.position.x,vehicle.group.position.z-p.group.position.z);if(d<bestDistance){best=p;bestDistance=d;}}
     return best;
