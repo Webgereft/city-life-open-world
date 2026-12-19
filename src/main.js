@@ -10,7 +10,7 @@ const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
 const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.2:1.05):(deviceMemory>=8?1.85:1.65));
-const minPixelRatio=mobileGraphics?.78:1;
+const minPixelRatio=mobileGraphics ? 0.78 : 1;
 const renderPixelRatio=()=>maxPixelRatio();
 const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>=6,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 let adaptivePixelRatio=renderPixelRatio();
