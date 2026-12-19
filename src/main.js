@@ -339,12 +339,12 @@ function addCapitalLandmark(kind,cx,cz){
 const capitalLandmarks=[{gx:0,gz:0,kind:'capitol'},{gx:2,gz:1,kind:'cathedral'},{gx:1,gz:-3,kind:'finance'},{gx:-2,gz:-1,kind:'stadium'},{gx:3,gz:0,kind:'station'},{gx:-5,gz:-4,kind:'supertall'},{gx:5,gz:-4,kind:'milad'},{gx:-5,gz:4,kind:'azadi'}];
 
 const commercialCells=[
- {gx:4,gz:2,shops:[['MARKET','#f2c14e',0xb7a58d],['CAFE','#d88d68',0x9d8b7b],['BAKERY','#e6bd76',0xc2aa8b]]},
- {gx:6,gz:5,shops:[['PHARMACY','#58c9a5',0xa8b9b0],['ELECTRO','#65b6e8',0x879ca5],['FASHION','#e58cb4',0xb8a6a0]]},
- {gx:-7,gz:6,shops:[['CITY BANK','#e0bd62',0x9d9b8c],['BOOKS','#d4a36a',0xb4a38c],['COFFEE','#c58a63',0x8e8980]]},
- {gx:8,gz:-7,shops:[['RESTAURANT','#e28b54',0xb39a84],['MARKET','#e8c35d',0xb4a48b],['FLOWERS','#76bd82',0xb6b2a0]]},
- {gx:-9,gz:-5,shops:[['CINEMA','#9b8be0',0x777e8d],['SPORTS','#71b9b0',0x9da69f],['MOBILE','#72a9e3',0x9aa9ad]]},
- {gx:10,gz:9,shops:[['HOTEL','#d7bd85',0xb8aa98],['JEWELRY','#d6b85d',0xaaa18f],['GROCERY','#8cc477',0xb3aa92]]}
+ {gx:4,gz:2,shops:[['MARKET','#f2c14e',0xb7a58d],['CAFE','#d88d68',0x9d8b7b],['BAKERY','#e6bd76',0xc2aa8b],['LAUNDRY','#76b9c9',0x9aabae]]},
+ {gx:6,gz:5,shops:[['PHARMACY','#58c9a5',0xa8b9b0],['ELECTRO','#65b6e8',0x879ca5],['FASHION','#e58cb4',0xb8a6a0],['TOYS','#e9a95c',0xb7a28c]]},
+ {gx:-7,gz:6,shops:[['CITY BANK','#e0bd62',0x9d9b8c],['BOOKS','#d4a36a',0xb4a38c],['COFFEE','#c58a63',0x8e8980],['BARBER','#9aabb8',0x92999b]]},
+ {gx:8,gz:-7,shops:[['RESTAURANT','#e28b54',0xb39a84],['MARKET','#e8c35d',0xb4a48b],['FLOWERS','#76bd82',0xb6b2a0],['ICE CREAM','#d98fb4',0xb4a3a6]]},
+ {gx:-9,gz:-5,shops:[['CINEMA','#9b8be0',0x777e8d],['SPORTS','#71b9b0',0x9da69f],['MOBILE','#72a9e3',0x9aa9ad],['MUSIC','#d58d68',0x9e9187]]},
+ {gx:10,gz:9,shops:[['HOTEL','#d7bd85',0xb8aa98],['JEWELRY','#d6b85d',0xaaa18f],['GROCERY','#8cc477',0xb3aa92],['PET SHOP','#83b5a2',0xa5aaa0]]}
 ];
 const shopTrimMat=material(0x303b40,.55,.3),shopAwningMats=[material(0xf0eee4,.78),material(0xb94f42,.76),material(0x345d72,.72),material(0xd0a74d,.68,.12)];
 const shopFloorMat=material(0x62696a,.94),shopFrameMat=material(0x26343a,.58,.28),shopShelfMat=material(0x765b43,.82);
@@ -366,16 +366,16 @@ function addCommercialBlock(cx,cz,shops){
   block(x,h/2,z,w,h,d,facade,!mobileGraphics);worldCollision.addBox(x,z,w,d);
   block(x,h-.16,z,w+.22,.32,d+.22,shopTrimMat,false);
   block(x,.32,z,w+.12,.64,d+.12,shopTrimMat,false);
-  block(x-2.12,2.75,front-.075,2.12,2.85,.13,glass,false);
-  block(x+2.12,2.75,front-.075,2.12,2.85,.13,glass,false);
+  block(x-1.88,2.75,front-.075,2.12,2.85,.13,glass,false);
+  block(x+1.88,2.75,front-.075,2.12,2.85,.13,glass,false);
   block(x,2.05,front-.105,1.52,4.1,.16,shopFrameMat,false);
   block(x,2.12,front-.2,1.28,3.55,.055,glass,false);
   block(x+.38,2.05,front-.245,.07,.07,.035,shopAwningMats[3],false);
   for(const side of [-1,1]){
-   block(x+side*2.83,2.75,front-.16,.12,3.05,.2,shopFrameMat,false);
-   block(x+side*2.83,4.28,front-.17,.12,.1,.22,shopFrameMat,false);
-   block(x+side*2.83,1.2,front-.16,.12,.1,.22,shopFrameMat,false);
-   const lamp=block(x+side*3.55,5.25,front-.22,.22,.38,.16,material(0xffdf9a,.35,.08),false);
+   block(x+side*2.55,2.75,front-.16,.12,3.05,.2,shopFrameMat,false);
+   block(x+side*2.55,4.28,front-.17,.12,.1,.22,shopFrameMat,false);
+   block(x+side*2.55,1.2,front-.16,.12,.1,.22,shopFrameMat,false);
+   const lamp=block(x+side*3.05,5.25,front-.22,.22,.38,.16,material(0xffdf9a,.35,.08),false);
    lamp.material.emissive=new THREE.Color(0xffb95e);lamp.material.emissiveIntensity=.65;
   }
   for(let stripe=0;stripe<8;stripe++){
@@ -385,16 +385,16 @@ function addCommercialBlock(cx,cz,shops){
   block(x,5.78,front-.17,8.05,1.18,.32,shopTrimMat,false);
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.72,.88),makeShopSign(label,accent));sign.position.set(x,5.78,front-.345);sign.rotation.y=Math.PI;scene.add(sign);
   for(const side of [-1,1]){
-   block(x+side*2.02,1.35,front+1.05,1.2,.16,1.5,shopShelfMat,false);
+   block(x+side*1.82,1.35,front+1.05,1.2,.16,1.5,shopShelfMat,false);
    for(let p=0;p<3;p++){
     const product=block(x+side*(1.72+p*.3),1.72+(p%2)*.22,front+.98,.22,.52,.28,material([0xc78b55,0x6a9c9b,0xd5c36f][p],.72),false);
     product.rotation.y=(p-1)*.12;
    }
   }
-  block(x,7.88,z,8.9,.38,8.65,shopTrimMat,false);
+  block(x,7.88,z,8.05,.38,8.65,shopTrimMat,false);
   for(const side of [-1,1]){
-   block(x+side*2.45,8.18,z+.8,1.05,.34,1.2,material(0x69777a,.78,.18),false);
-   block(x+side*2.45,8.38,z+.8,.78,.08,.92,shopFrameMat,false);
+   block(x+side*2.2,8.18,z+.8,1.05,.34,1.2,material(0x69777a,.78,.18),false);
+   block(x+side*2.2,8.38,z+.8,.78,.08,.92,shopFrameMat,false);
   }
  }
  for(const side of [-1,1]){
@@ -1084,9 +1084,8 @@ function updateFreight(dt,position){
 
 const keys=new Set(),$=s=>document.querySelector(s);let driving=false,car=null,paused=false,yaw=0,pitch=.22,drag=false,lastX=0,lastY=0,cameraZoom=1,time=8*60,stridePhase=0;const cameraPointers=new Map();let pinchDistance=0;const playerVelocity=new THREE.Vector3();
 const garagePosition=new THREE.Vector3(-18,0,18);let garageCar=null;
-let wallet=100000;try{const saved=Number(localStorage.getItem('city-life-wallet'));if(Number.isFinite(saved)&&saved>=0)wallet=saved;}catch{}
-const TEST_BONUS_KEY='city-life-test-bonus-10m-v1';
-try{if(localStorage.getItem(TEST_BONUS_KEY)!=='granted'){wallet+=10000000;localStorage.setItem('city-life-wallet',String(wallet));localStorage.setItem(TEST_BONUS_KEY,'granted');}}catch{}
+const WALLET_ZERO_MIGRATION='wallet-start-zero-v1';let wallet=0;
+try{if(localStorage.getItem(WALLET_ZERO_MIGRATION)!=='done'){localStorage.setItem('city-life-wallet','0');localStorage.setItem(WALLET_ZERO_MIGRATION,'done');}const saved=Number(localStorage.getItem('city-life-wallet'));if(Number.isFinite(saved)&&saved>=0)wallet=saved;}catch{}
 const PROPERTY_KEY='city-life-properties';
 let propertyState={houses:0,tower:false,companies:0,rentHouseUntil:0,rentTowerUntil:0};
 try{const saved=JSON.parse(localStorage.getItem(PROPERTY_KEY)||'null');if(saved&&typeof saved==='object')propertyState={...propertyState,...saved};}catch{}
@@ -1208,7 +1207,7 @@ $('#sell-property-tower')?.addEventListener('click',()=>sellProperty('tower'));
 $('#sell-property-company')?.addEventListener('click',()=>sellProperty('company'));
 $('#taxi-action')?.addEventListener('click',()=>{
  if(!driving||!car)return;
- if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/4 · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
+ if(citySystems.boardTaxiPassenger(car)){const count=citySystems.getTaxiCount(),p=citySystems.getTaxiInfo().at(-1);$('#taxi-status').textContent='Passenger aboard · '+count+'/6 · Fixed fare '+p.fare.toLocaleString('en-US')+' T';say('Passenger picked up','Destination X '+Math.round(p.x)+', Z '+Math.round(p.z)+' · '+Math.round(p.distance)+' m · Fixed fare '+p.fare.toLocaleString('en-US')+' T');}
 });
 $('#garage-close').addEventListener('click',garageClose);
 $('#garage-touch')?.addEventListener('click',garageOpen);
@@ -1261,8 +1260,8 @@ $('#dealer-action')?.classList.toggle('hidden',!nearDealer);
 const nearProperty=Math.hypot(currentPosition.x-(-378),currentPosition.z-306)<26;
 $('#property-action')?.classList.toggle('hidden',!nearProperty);
 $('#taxi-action')?.classList.toggle('hidden',!taxiReady);
-if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/4';
-if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/4 · Gold marker = destination';
+if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/6';
+if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/6 · Gold marker = destination';
 const target=driving&&car?car.group.position:player.position,dist=(driving?11.5:8.5)*cameraZoom,orbitYaw=driving&&car?car.group.rotation.y+yaw:yaw,offset=new THREE.Vector3(Math.sin(orbitYaw)*dist*Math.cos(pitch),2.2+Math.sin(pitch)*dist,Math.cos(orbitYaw)*dist*Math.cos(pitch));camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
 const TARGET_FPS=120,FRAME_INTERVAL=1000/TARGET_FPS;
 let renderFrame=0,lastFrameTime=0;
