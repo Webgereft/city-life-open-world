@@ -52,12 +52,12 @@ export function createCitySystems({scene,player,material}) {
   const shoeMats=[0x202428,0x4b4038,0x34383b,0x77736b].map(c=>material(c,.86));
   const hairMats=[0x29231f,0x4a3428,0x77716b,0x17191b,0x9a7957].map(c=>material(c,.98));
   const accentMats=[0xc4b9a2,0x263e50,0x8b4e43,0x566d61].map(c=>material(c,.88));
-  const taxiStandPoints=[[9.2,-468],[-9.2,-396],[216,9.2],[-216,-9.2],[9.2,360],[-9.2,288],[360,9.2],[-360,-9.2],[9.2,144],[-9.2,-72],[72,9.2],[-144,-9.2]];
+  const taxiStandPoints=[[9.2,-468],[-9.2,-396],[216,9.2],[-216,-9.2],[9.2,360],[-9.2,288],[360,9.2],[-360,-9.2],[9.2,144],[-9.2,-72],[72,9.2],[-144,-9.2],[9.2,-252],[-9.2,432],[432,9.2],[-432,-9.2],[9.2,504],[-9.2,-540]];
   let taxiStandIndex=0;
   const taxiSignMat=new THREE.MeshStandardMaterial({color:0xd6ff55,roughness:.48,metalness:.08,emissive:0x344512,emissiveIntensity:.28});
   const taxiSignDark=material(0x26343a,.75);
   const eyeMat=material(0x242321,.5),browMat=material(0x39302a,.9),lipMat=material(0x80564c,.9),soleMat=material(0x151719,.96);
-  for(let i=0;i<24;i++){
+  for(let i=0;i<36;i++){
     const person=new THREE.Group(),skin=skinMaterials[i%skinMaterials.length],shirt=shirts[i%shirts.length],pants=pantsMats[(i*3)%pantsMats.length],shoeMat=shoeMats[(i*5)%shoeMats.length],hairMat=hairMats[(i*7)%hairMats.length];
     const height=.92+(i%5)*.035,bodyWidth=.92+(i%3)*.07;person.scale.set(bodyWidth,height,bodyWidth);
     const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.175,.43,6,12),shirt);torso.scale.set(1.12,1.04,.88);torso.position.y=.84;torso.castShadow=true;person.add(torso);
@@ -125,7 +125,7 @@ export function createCitySystems({scene,player,material}) {
   const taxiDestinationMaterial=new THREE.MeshStandardMaterial({color:0xffc857,emissive:0x9a5c12,roughness:.35});
   let taxiEarnings=0;
   function findTaxiOffer(vehicle){
-    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=4)return null;
+    if(!vehicle||Math.abs(vehicle.physics?.speed??0)>.8||taxiPassengers.length>=6)return null;
     let best=null,bestDistance=6.2;
     for(const p of pedestrians){if(!p.taxiEligible||!p.group.visible)continue;const d=Math.hypot(vehicle.group.position.x-p.group.position.x,vehicle.group.position.z-p.group.position.z);if(d<bestDistance){best=p;bestDistance=d;}}
     return best;
