@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createCitySystems } from './city-systems.js?v=city-systems-runtime-fix-20261219';
+import { createCitySystems } from './city-systems.js?v=mobile-performance-pass2-20261221';
 import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js?v=physics-fix-ad447b6';
 import { createWorldCollision } from './world-collision.js';
-import { createEngineCore } from './engine-core.js?v=engine-core-20261221';
+import { createEngineCore } from './engine-core.js?v=mobile-performance-pass2-20261221';
 import { createLightingSystem } from './lighting-system.js?v=lighting-system-20261221';
 
 const root=document.querySelector('#app'), scene=new THREE.Scene();
