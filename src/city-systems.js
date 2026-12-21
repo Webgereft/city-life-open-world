@@ -44,6 +44,8 @@ export function createCitySystems({scene,player,material,mobile=false}) {
     const trafficCar=traffic[traffic.length-1];
     trafficCar.axis=axis;trafficCar.dir=dir;
   }
+  const trafficLanes=new Map();
+  for(const t of traffic){const key=t.axis+':'+t.dir;if(!trafficLanes.has(key))trafficLanes.set(key,[]);trafficLanes.get(key).push(t);}
   // Pedestrians: varied body proportions, clothing, faces and small accessories.
   const skinTones=[0xb98265,0xd09a7a,0x9a684f,0xe0b18e,0x704936,0xc58b68];
   const skinMaterials=skinTones.map(c=>material(c,.9));
@@ -260,8 +262,8 @@ export function createCitySystems({scene,player,material,mobile=false}) {
   }
   function collidePlayer(player){
     let hit=false;
-    for(const p of pedestrians){const dx=player.position.x-p.group.position.x,dz=player.position.z-p.group.position.z,d=Math.hypot(dx,dz),min=.78;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0;player.position.x+=nx*(min-d);player.position.z+=nz*(min-d);hit=true;}}
-    for(const t of traffic){const dx=player.position.x-t.group.position.x,dz=player.position.z-t.group.position.z,d=Math.hypot(dx,dz),min=1.45;if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0;player.position.x+=nx*(min-d);player.position.z+=nz*(min-d);hit=true;}}
+    for(const p of pedestrians){const dx=player.position.x-p.group.position.x,dz=player.position.z-p.group.position.z,min=.78,d2=dx*dx+dz*dz;if(d2<min*min){const d=Math.sqrt(d2);const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0;player.position.x+=nx*(min-d);player.position.z+=nz*(min-d);hit=true;}}
+    for(const t of traffic){const dx=player.position.x-t.group.position.x,dz=player.position.z-t.group.position.z,min=1.45,d2=dx*dx+dz*dz;if(d2<min*min){const d=Math.sqrt(d2);const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0;player.position.x+=nx*(min-d);player.position.z+=nz*(min-d);hit=true;}}
     return hit;
   }
   function collideVehicle(vehicle){
@@ -274,6 +276,7 @@ export function createCitySystems({scene,player,material,mobile=false}) {
     const vehicleHalfWidth=vehicle.styleIndex===12?1.24:1.08;
     for(const t of traffic){
       const dx=vehicle.group.position.x-t.group.position.x,dz=vehicle.group.position.z-t.group.position.z;
+      if(Math.abs(dx)>vehicleHalfLength+2.5||Math.abs(dz)>vehicleHalfLength+2.5)continue;
       const trafficYaw=t.group.rotation.y;
       const tf={x:-Math.sin(trafficYaw),z:-Math.cos(trafficYaw)};
       const tr={x:Math.cos(trafficYaw),z:-Math.sin(trafficYaw)};
@@ -299,7 +302,9 @@ export function createCitySystems({scene,player,material,mobile=false}) {
       strongest={x:normal.x,z:normal.z,depth:minOverlap,kind:'traffic',impact:Math.min(1,Math.abs(closing)/18)};
     }
     for(const p of pedestrians){
-      const dx=vehicle.group.position.x-p.group.position.x,dz=vehicle.group.position.z-p.group.position.z,d=Math.hypot(dx,dz),min=vehicleHalfLength*.55+vehicleHalfWidth*.55+.45;
+      const dx=vehicle.group.position.x-p.group.position.x,dz=vehicle.group.position.z-p.group.position.z,min=vehicleHalfLength*.55+vehicleHalfWidth*.55+.45;
+      if(Math.abs(dx)>min||Math.abs(dz)>min)continue;
+      const d=Math.hypot(dx,dz);
       if(d<min){const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0,depth=min-d;vehicle.group.position.x+=nx*depth;vehicle.group.position.z+=nz*depth;const yaw=vehicle.group.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),vx=fx*physics.speed+rx*physics.lateralSpeed,vz=fz*physics.speed+rz*physics.lateralSpeed,into=vx*nx+vz*nz;if(into<0){const nvx=vx-1.25*into*nx,nvz=vz-1.25*into*nz;physics.speed=nvx*fx+nvz*fz;physics.lateralSpeed=nvx*rx+nvz*rz;vehicle.speed=physics.speed;}strongest={x:nx,z:nz,depth,kind:'pedestrian',impact:Math.min(1,Math.abs(into)/18)};}
     }
     return strongest;
@@ -331,8 +336,8 @@ export function createCitySystems({scene,player,material,mobile=false}) {
         if(distance<3.4)targetSpeed=Math.min(targetSpeed,1.1);
       }
       // Avoid bunching up with another vehicle in the same lane.
-      for(const other of traffic){
-        if(other===t||other.axis!==axis||other.dir!==t.dir)continue;
+      for(const other of trafficLanes.get(axis+':'+t.dir)||[]){
+        if(other===t)continue;
         const dx=other.group.position.x-t.group.position.x,dz=other.group.position.z-t.group.position.z;
         const ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX);
         if(ahead>0&&ahead<20&&lateral<1.65)targetSpeed=Math.min(targetSpeed,Math.max(0,(ahead-4.8)/15.2)*t.speed);
@@ -348,9 +353,8 @@ export function createCitySystems({scene,player,material,mobile=false}) {
       t.wheels.forEach(w=>w.rotation.x+=dt*t.currentSpeed*2);
     }
     // Final same-lane separation pass prevents NPC traffic cars from overlapping.
-    for(let i=0;i<traffic.length;i++)for(let j=i+1;j<traffic.length;j++){
-      const a=traffic[i],b=traffic[j];
-      if(a.axis!==b.axis||a.dir!==b.dir)continue;
+    for(const lane of trafficLanes.values())for(let i=0;i<lane.length;i++)for(let j=i+1;j<lane.length;j++){
+      const a=lane[i],b=lane[j];
       const dirX=a.axis===1?a.dir:0,dirZ=a.axis===0?a.dir:0;
       const dx=b.group.position.x-a.group.position.x,dz=b.group.position.z-a.group.position.z;
       const ahead=dx*dirX+dz*dirZ,lateral=Math.abs(dx*dirZ-dz*dirX),safeGap=4.65;
