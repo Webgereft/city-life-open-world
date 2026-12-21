@@ -3,7 +3,7 @@ export function createEngineCore({renderer,mobile=false,deviceMemory=4,pixelRati
   if(!renderer)throw new Error('EngineCore requires a WebGL renderer');
   const nativeRatio=Math.max(1,pixelRatio||1);
   const maxRatio=Math.min(nativeRatio,mobile?(deviceMemory>=6?1.35:1.2):(deviceMemory>=8?2:1.75));
-  const minRatio=mobile?.82:1;
+  const minRatio=mobile ? .82 : 1;
   const frameInterval=1000/60;
   let lastFrame=0;
   let lastSample=0;
