@@ -26,7 +26,7 @@ export function createEngineCore({renderer,mobile=false,deviceMemory=4,pixelRati
       const measuredFps=1000/Math.max(1,averageFrameMs);
       const low=mobile?48:52,high=mobile?58:64;
       let next=currentRatio;
-      if(measuredFps<low)next=Math.max(minRatio,currentRatio-(mobile?.14:.10));
+      if(measuredFps<low)next=Math.max(minRatio,currentRatio-(mobile ? .14 : .10));
       else if(measuredFps>high)next=Math.min(maxRatio,currentRatio+.025);
       if(Math.abs(next-currentRatio)>.014){
         currentRatio=next;
