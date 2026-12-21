@@ -44,7 +44,7 @@ const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSk
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x91b9c5,roughness:.16,metalness:.12,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.25,emissive:0xffd99a,emissiveIntensity:.085});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
+const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:new THREE.MeshPhysicalMaterial({color:0x7199a8,roughness:.2,metalness:.18,clearcoat:.85,clearcoatRoughness:.12,envMapIntensity:1.2}),dark:material(0x28343b)};
 // Shared procedural tire tread: subtle diagonal blocks repeat around each tire.
 const tireCanvas=document.createElement('canvas');tireCanvas.width=512;tireCanvas.height=256;
 const tireCtx=tireCanvas.getContext('2d');tireCtx.fillStyle='#171b1e';tireCtx.fillRect(0,0,512,256);
@@ -75,16 +75,32 @@ function makeSurfaceMap(base, seed, amount=13, samples=9000, size=512){
  tex.anisotropy=Math.min(mobileGraphics?8:16,renderer.capabilities.getMaxAnisotropy());
  return tex;
 }
+// Roughness data maps add small-scale variation to how each surface scatters light.
+function makeRoughnessMap(seed,samples,size){
+ const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#b8b8b8';ctx.fillRect(0,0,size,size);
+ let state=seed>>>0;
+ const rand=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
+ for(let i=0;i<samples;i++){
+  const v=Math.max(105,Math.min(225,Math.round(184+(rand()-.5)*68)));
+  ctx.fillStyle='rgb('+v+','+v+','+v+')';
+  const s=.7+rand()*2.4;ctx.fillRect(rand()*size,rand()*size,s,s);
+ }
+ const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+ tex.anisotropy=Math.min(mobileGraphics?4:8,renderer.capabilities.getMaxAnisotropy());return tex;
+}
 // Higher-resolution, device-adaptive PBR surfaces for asphalt and concrete.
-const surfaceSize=1024;
+const surfaceSize=mobileGraphics?768:1024;
 const asphaltMap=makeSurfaceMap('#50555a',128,12,mobileGraphics?11000:30000,surfaceSize);
 const concreteMap=makeSurfaceMap('#bab9ae',256,11,mobileGraphics?7500:21000,surfaceSize);
 const asphaltBump=makeSurfaceMap('#808080',640,14,mobileGraphics?6500:18000,surfaceSize);
 const concreteBump=makeSurfaceMap('#808080',768,11,mobileGraphics?4500:13000,surfaceSize);
-asphaltMap.repeat.set(120,120);asphaltBump.repeat.set(120,120);
-concreteMap.repeat.set(100,100);concreteBump.repeat.set(100,100);
-M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.bumpScale=.045;M.road.color.set(0xffffff);M.road.roughness=.985;M.road.metalness=.015;M.road.needsUpdate=true;
-M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.bumpScale=.027;M.walk.color.set(0xffffff);M.walk.roughness=.96;M.walk.metalness=.01;M.walk.needsUpdate=true;
+const asphaltRoughness=makeRoughnessMap(912,mobileGraphics?9000:22000,surfaceSize);
+const concreteRoughness=makeRoughnessMap(1204,mobileGraphics?7000:17000,surfaceSize);
+asphaltMap.repeat.set(120,120);asphaltBump.repeat.set(120,120);asphaltRoughness.repeat.set(120,120);
+concreteMap.repeat.set(100,100);concreteBump.repeat.set(100,100);concreteRoughness.repeat.set(100,100);
+M.road.map=asphaltMap;M.road.bumpMap=asphaltBump;M.road.roughnessMap=asphaltRoughness;M.road.bumpScale=.038;M.road.color.set(0xffffff);M.road.roughness=.96;M.road.metalness=.01;M.road.needsUpdate=true;
+M.walk.map=concreteMap;M.walk.bumpMap=concreteBump;M.walk.roughnessMap=concreteRoughness;M.walk.bumpScale=.024;M.walk.color.set(0xffffff);M.walk.roughness=.92;M.walk.metalness=.01;M.walk.needsUpdate=true;
 M.grass.roughness=.98;
 
 const cube=new THREE.BoxGeometry(1,1,1);
@@ -116,7 +132,8 @@ function tree(x,z){
 // Seamless matte asphalt base under the complete streamed city; parks remain green islands.
 const groundMap=asphaltMap.clone();groundMap.repeat.set(90,90);groundMap.needsUpdate=true;
 const groundBump=asphaltBump.clone();groundBump.repeat.set(90,90);groundBump.needsUpdate=true;
-const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundMap,bumpMap:groundBump,bumpScale:.018,roughness:.98,metalness:0});
+const groundRoughness=asphaltRoughness.clone();groundRoughness.repeat.set(90,90);groundRoughness.needsUpdate=true;
+const groundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundMap,bumpMap:groundBump,roughnessMap:groundRoughness,bumpScale:.016,roughness:.96,metalness:0});
 const groundGeometry=new THREE.PlaneGeometry(720,720);
 const groundTiles=[];
 for(let i=0;i<121;i++){
