@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createCitySystems } from './city-systems.js?v=city-systems-runtime-fix-20261219';
 import { createVehiclePhysics, stepVehicle } from './vehicle-physics.js?v=physics-fix-ad447b6';
 import { createWorldCollision } from './world-collision.js';
+import { createEngineCore } from './engine-core.js?v=engine-core-20261221';
 
 const root=document.querySelector('#app'), scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbdce); scene.fog=new THREE.Fog(0x9bbdce,320,1900);
@@ -9,12 +10,9 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
-const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.35:1.2):(deviceMemory>=8?2:1.75));
-const minPixelRatio=mobileGraphics ? 0.9 : 1;
-const renderPixelRatio=()=>maxPixelRatio();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
-let adaptivePixelRatio=renderPixelRatio();
-renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
+renderer.setSize(innerWidth,innerHeight);
+const engine=createEngineCore({renderer,mobile:mobileGraphics,deviceMemory,pixelRatio:devicePixelRatio||1});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 // A small procedural studio/city-sky environment gives glass and metallic paint something to reflect.
@@ -1380,29 +1378,15 @@ const taxiCapacity=driving&&car&&car.styleIndex===12?10:4;
 if($('#taxi-action'))$('#taxi-action').textContent='PICK UP · '+citySystems.getTaxiCount()+'/'+taxiCapacity;
 if($('#taxi-status')&&citySystems.getTaxiCount()>0)$('#taxi-status').textContent='Passengers: '+citySystems.getTaxiCount()+'/'+taxiCapacity+' · Gold marker = destination';
 const target=driving&&car?car.group.position:player.position,dist=(driving?11.5:8.5)*cameraZoom,orbitYaw=driving&&car?car.group.rotation.y+yaw:yaw,offset=new THREE.Vector3(Math.sin(orbitYaw)*dist*Math.cos(pitch),2.2+Math.sin(pitch)*dist,Math.cos(orbitYaw)*dist*Math.cos(pitch));camera.position.lerp(target.clone().add(offset),1-Math.exp(-7*dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,1.2,0)))}
-// 60 FPS frame pacing avoids wasting GPU cycles; dynamic resolution protects slower phones.
-const TARGET_FPS=60,FRAME_INTERVAL=1000/TARGET_FPS;
-let renderFrame=0,lastFrameTime=0,qualitySampleStart=0,qualitySampleFrames=0;
+// EngineCore owns frame pacing, adaptive render resolution and shadow refresh.
 function animate(now=performance.now()){
  requestAnimationFrame(animate);
- if(lastFrameTime&&now-lastFrameTime<FRAME_INTERVAL-.35)return;
- const frameDelta=lastFrameTime?Math.min((now-lastFrameTime)/1000,.05):Math.min(clock.getDelta(),.05);
- lastFrameTime=now;
- qualitySampleFrames++;
- if(!qualitySampleStart)qualitySampleStart=now;
- if(now-qualitySampleStart>=1200){
-  const measuredFps=qualitySampleFrames*1000/(now-qualitySampleStart);
-  const targetLow=mobileGraphics?48:52,targetHigh=mobileGraphics?57:64;
-  let nextRatio=adaptivePixelRatio;
-  if(measuredFps<targetLow)nextRatio=Math.max(minPixelRatio,adaptivePixelRatio-.14);
-  else if(measuredFps>targetHigh)nextRatio=Math.min(maxPixelRatio(),adaptivePixelRatio+.035);
-  if(Math.abs(nextRatio-adaptivePixelRatio)>.015){adaptivePixelRatio=nextRatio;renderer.setPixelRatio(adaptivePixelRatio);}
-  qualitySampleStart=now;qualitySampleFrames=0;
- }
- try{update(frameDelta);}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}
- try{if(++renderFrame%4===0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}
+ const frame=engine.beginFrame(now);
+ if(!frame)return;
+ try{update(frame.dt);}catch(error){console.error('CITY LIFE update error:',error);const status=$('#status');if(status)status.textContent='Game loop error — check browser console.';}
+ try{engine.prepareRender();renderer.render(scene,camera);}catch(error){console.error('CITY LIFE render error:',error);}
 }
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);adaptivePixelRatio=renderPixelRatio();renderer.setPixelRatio(adaptivePixelRatio)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();engine.resize(innerWidth,innerHeight);});
 camera.position.set(8,6,12);camera.lookAt(0,1,0);animate();
 // The city geometry is built before the game loop starts. Do not block
 // mobile startup on compileAsync: some mobile GPUs never resolve it promptly.
