@@ -9,10 +9,10 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
-const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.28:1.12):(deviceMemory>=8?2:1.75));
-const minPixelRatio=mobileGraphics ? 0.82 : 1;
+const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.35:1.22):(deviceMemory>=8?2:1.75));
+const minPixelRatio=mobileGraphics ? 0.96 : 1;
 const renderPixelRatio=()=>maxPixelRatio();
-const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>=6,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 let adaptivePixelRatio=renderPixelRatio();
 renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
@@ -722,7 +722,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
  const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const bodyWidth=style.body[0],bodyLength=style.body[2];
- const paint=new THREE.MeshPhysicalMaterial({color,roughness:.18,metalness:.52,clearcoat:1,clearcoatRoughness:.075,envMapIntensity:1.45});
+ const paint=new THREE.MeshPhysicalMaterial({color,roughness:.13,metalness:.5,clearcoat:1,clearcoatRoughness:.045,envMapIntensity:1.65});
   const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.14,metalness:.18,transparent:true,opacity:.52,clearcoat:1,envMapIntensity:1.1,depthWrite:false,side:THREE.DoubleSide});
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
  const body=new THREE.Mesh(softBoxGeometry(...style.body,.12),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
