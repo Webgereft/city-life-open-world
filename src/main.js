@@ -43,7 +43,7 @@ const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
 const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1792),mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1792));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
-const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.2,metalness:.2,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.05,emissive:0xffc979,emissiveIntensity:.06});
+const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x91b9c5,roughness:.16,metalness:.12,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.25,emissive:0xffd99a,emissiveIntensity:.085});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:material(0x7199a8,.25,.25),dark:material(0x28343b)};
 // Shared procedural tire tread: subtle diagonal blocks repeat around each tire.
@@ -323,6 +323,7 @@ const facades=[0x9babb0,0xb9b4a8,0x70868e,0xc2b49d,0x7f9291,0x96978f].map(c=>{co
 const glass=new THREE.MeshPhysicalMaterial({color:0x9ac4d0,roughness:.19,metalness:.2,clearcoat:.8,clearcoatRoughness:.14,envMapIntensity:1.15});
 const windowTransforms=[];
 const facadeDetailTransforms=[];
+const rooftopEquipmentTransforms=[];
 // Capital landmarks: distinctive skyline and civic architecture, kept lightweight for mobile.
 const landmarkStone=material(0xc9c4b5,.82,.08),landmarkRoof=material(0x465b63,.55,.3),landmarkGlass=material(0x6f9ca8,.24,.22),landmarkGold=material(0xb99a58,.38,.55);
 function addCapitalLandmark(kind,cx,cz){
@@ -519,6 +520,8 @@ for(let gx=-14;gx<=13;gx++)for(let gz=-14;gz<=13;gz++){
  if((gx===-1&&gz===1)||(gx===1&&gz===-1)||(gx===3&&gz===-2)||(gx===-3&&gz===2)||(gx===-4&&gz===-3)||(gx===4&&gz===3)){block(cx,-.02,cz,20,.15,20,M.walk,false);for(let i=0;i<12;i++)tree(cx+(rnd()-.5)*14.4,cz+(rnd()-.5)*14.4);continue}
  for(let i=0;i<4;i++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12,w=4+rnd()*4,d=4+rnd()*4,h=8+rnd()*24;
  block(x,h/2,z,w,h,d,facades[Math.floor(rnd()*facades.length)]);worldCollision.addBox(x,z,w,d);
+ // Rooftop HVAC details add skyline variety using two instanced meshes for the whole city.
+ rooftopEquipmentTransforms.push({x:x+(rnd()-.5)*w*.28,y:h+.24,z:z+(rnd()-.5)*d*.28,sx:Math.min(1.7,w*.32),sy:.48,sz:Math.min(1.25,d*.3)});
  // Reusable architectural trim transforms: corner pilasters, roof cornice and floor bands.
  for(const sx of [-1,1])for(const sz of [-1,1])facadeDetailTransforms.push({x:x+sx*(w/2-.09),y:h/2,z:z+sz*(d/2-.09),sx:.16,sy:h,sz:.16});
  const rim=.18;
@@ -571,6 +574,12 @@ facadeDetails.instanceMatrix.needsUpdate=true;
 facadeDetails.castShadow=false;
 facadeDetails.receiveShadow=true;
 scene.add(facadeDetails);
+const rooftopUnitMat=new THREE.MeshStandardMaterial({color:0x59666a,roughness:.72,metalness:.28});
+const rooftopVentMat=new THREE.MeshStandardMaterial({color:0x303a3e,roughness:.78,metalness:.2});
+const rooftopUnits=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),rooftopUnitMat,rooftopEquipmentTransforms.length);
+const rooftopVents=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),rooftopVentMat,rooftopEquipmentTransforms.length);
+rooftopEquipmentTransforms.forEach((v,i)=>{windowDummy.position.set(v.x,v.y,v.z);windowDummy.scale.set(v.sx,v.sy,v.sz);windowDummy.rotation.set(0,0,0);windowDummy.updateMatrix();rooftopUnits.setMatrixAt(i,windowDummy.matrix);windowDummy.position.set(v.x,v.y+v.sy*.53,v.z);windowDummy.scale.set(v.sx*.72,.055,v.sz*.78);windowDummy.updateMatrix();rooftopVents.setMatrixAt(i,windowDummy.matrix);});
+for(const mesh of [rooftopUnits,rooftopVents]){mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);}
 // Recessed-looking window frames and projecting sills add architectural depth without extra draw calls.
 const windowFrameMat=new THREE.MeshStandardMaterial({color:0x39464a,roughness:.72,metalness:.22});
 const windowSillMat=new THREE.MeshStandardMaterial({color:0xc2c0b5,roughness:.68,metalness:.08});
