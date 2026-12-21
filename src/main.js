@@ -722,7 +722,7 @@ function makeCar(x,z,angle,color,styleIndex=1){
  const style=carStyles[styleIndex%carStyles.length],g=new THREE.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=angle;
  const carTrimMaterial=material(0x20292d,.5,.35),chrome=material(0xaab8b8,.28,.72),lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x66552c,emissiveIntensity:.35,roughness:.2}),tail=new THREE.MeshStandardMaterial({color:0xc43f35,emissive:0x64100b,emissiveIntensity:.25,roughness:.28});
  const bodyWidth=style.body[0],bodyLength=style.body[2];
- const paint=new THREE.MeshPhysicalMaterial({color,roughness:.23,metalness:.48,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.2});
+ const paint=new THREE.MeshPhysicalMaterial({color,roughness:.18,metalness:.52,clearcoat:1,clearcoatRoughness:.075,envMapIntensity:1.45});
   const bodyGlass=new THREE.MeshPhysicalMaterial({color:0x718a94,roughness:.14,metalness:.18,transparent:true,opacity:.52,clearcoat:1,envMapIntensity:1.1,depthWrite:false,side:THREE.DoubleSide});
  const bodyVisual=new THREE.Group();bodyVisual.position.y=.67;g.add(bodyVisual);
  const body=new THREE.Mesh(softBoxGeometry(...style.body,.12),paint);body.castShadow=true;body.receiveShadow=true;bodyVisual.add(body);
@@ -1067,6 +1067,14 @@ function makeCar(x,z,angle,color,styleIndex=1){
   const steeringHub=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,12),cabinTrim);
   steeringHub.rotation.x=Math.PI/2;steeringHub.position.set(-style.cabin[0]*.27,.62,style.cabinZ-style.cabin[2]*.34);bodyVisual.add(steeringHub);
  }
+ // Subtle stamped hood character lines and a bright lower shoulder highlight.
+ if(styleIndex<=11){
+  const creaseMat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.16,roughness:.28,metalness:.38});
+  for(const side of [-1,1]){
+   const crease=new THREE.Mesh(new THREE.BoxGeometry(.022,.012,Math.max(.65,style.hood[2]*.68)),creaseMat);
+   crease.position.set(side*Math.min(.48,bodyWidth*.29),.318,style.hoodZ-.015);bodyVisual.add(crease);
+  }
+ }
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-bodyWidth*.48,bodyWidth*.48])for(const wz of [-bodyLength*.34,bodyLength*.34]){
   const wheelRadius=style.wheel,wheel=new THREE.Group();
@@ -1096,6 +1104,17 @@ function makeCar(x,z,angle,color,styleIndex=1){
     bar.position.set(outerX+Math.sign(wx)*.008,Math.cos(a)*wheelRadius*.35,Math.sin(a)*wheelRadius*.35);
     bar.rotation.x=-a;wheel.add(bar);
    }
+  }else if(styleIndex<=11){
+   // Five-spoke alloy design, batched per wheel to limit draw calls.
+   const spokeMat=material(0xb9c2c5,.28,.78);
+   const spokes=new THREE.InstancedMesh(new THREE.BoxGeometry(.035,wheelRadius*.62,.045),spokeMat,5);
+   const spokeDummy=new THREE.Object3D();
+   for(let spoke=0;spoke<5;spoke++){
+    const a=spoke*Math.PI*2/5;
+    spokeDummy.position.set(outerX+Math.sign(wx)*.025,Math.cos(a)*wheelRadius*.31,Math.sin(a)*wheelRadius*.31);
+    spokeDummy.rotation.set(-a,0,0);spokeDummy.scale.set(1,1,1);spokeDummy.updateMatrix();spokes.setMatrixAt(spoke,spokeDummy.matrix);
+   }
+   spokes.instanceMatrix.needsUpdate=true;wheel.add(spokes);
   }
   tire.userData.suspension={baseY:0,offset:0,velocity:0,front:wz<0,side:wx};
   wheels.push(tire);
