@@ -9,8 +9,8 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
-const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.2:1.05):(deviceMemory>=8?1.85:1.65));
-const minPixelRatio=mobileGraphics ? 0.78 : 1;
+const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.28:1.12):(deviceMemory>=8?2:1.75));
+const minPixelRatio=mobileGraphics ? 0.82 : 1;
 const renderPixelRatio=()=>maxPixelRatio();
 const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>=6,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 let adaptivePixelRatio=renderPixelRatio();
@@ -18,14 +18,19 @@ renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeig
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 // A small procedural studio/city-sky environment gives glass and metallic paint something to reflect.
-const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
+const envCanvas=document.createElement('canvas');envCanvas.width=1024;envCanvas.height=512;
 const envCtx=envCanvas.getContext('2d');
-const envGradient=envCtx.createLinearGradient(0,0,0,256);
-envGradient.addColorStop(0,'#263b58');envGradient.addColorStop(.38,'#a9c5d0');envGradient.addColorStop(.62,'#d7d4c7');envGradient.addColorStop(1,'#39434a');
-envCtx.fillStyle=envGradient;envCtx.fillRect(0,0,512,256);
-for(const panel of [{x:38,y:74,w:86,h:30},{x:184,y:54,w:112,h:42},{x:365,y:88,w:94,h:26},{x:145,y:154,w:72,h:12}]){
+const envGradient=envCtx.createLinearGradient(0,0,0,512);
+envGradient.addColorStop(0,'#172b48');envGradient.addColorStop(.28,'#66899f');envGradient.addColorStop(.52,'#d4d9d4');envGradient.addColorStop(.72,'#f0c99b');envGradient.addColorStop(1,'#26333b');
+envCtx.fillStyle=envGradient;envCtx.fillRect(0,0,1024,512);
+// Layered skyline silhouettes and bright window bands create richer reflections on paint and glass.
+for(let layer=0;layer<3;layer++){
+ const base=286+layer*34;envCtx.fillStyle=['#263b4a','#344d5a','#172a39'][layer];
+ for(let x=-10;x<1040;){const w=24+((x*7+layer*19)%43+43)%43,h=35+((x*13+layer*31)%115+115)%115;envCtx.fillRect(x,base-h,w,h);x+=w+8;}
+}
+for(const panel of [{x:70,y:132,w:150,h:46},{x:290,y:105,w:190,h:58},{x:650,y:146,w:166,h:42},{x:850,y:118,w:110,h:52},{x:400,y:350,w:210,h:20}]){
  const glow=envCtx.createLinearGradient(panel.x,panel.y,panel.x,panel.y+panel.h);
- glow.addColorStop(0,'rgba(255,255,255,.92)');glow.addColorStop(1,'rgba(255,255,255,.08)');
+ glow.addColorStop(0,'rgba(255,255,255,.96)');glow.addColorStop(1,'rgba(255,255,255,.06)');
  envCtx.fillStyle=glow;envCtx.fillRect(panel.x,panel.y,panel.w,panel.h);
 }
 const cityEnvironment=new THREE.CanvasTexture(envCanvas);
@@ -35,7 +40,7 @@ scene.environment=cityEnvironment;
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
 const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1536),mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1536));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?1024:768):(deviceMemory>=8?2048:1792),mobileGraphics?(deviceMemory>=6?1024:768):(deviceMemory>=8?2048:1792));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.2,metalness:.2,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.05,emissive:0xffc979,emissiveIntensity:.06});
@@ -48,7 +53,7 @@ for(let y=-32;y<288;y+=32)for(let x=-32;x<544;x+=32){
  tireCtx.fillStyle=((Math.floor(x/32)+Math.floor(y/32))%2===0)?'#303639':'#252b2e';
  tireCtx.beginPath();tireCtx.moveTo(x+7,y+3);tireCtx.lineTo(x+24,y+3);tireCtx.lineTo(x+15,y+29);tireCtx.lineTo(x-2,y+29);tireCtx.closePath();tireCtx.fill();
 }
-const tireTexture=new THREE.CanvasTexture(tireCanvas);tireTexture.wrapS=THREE.RepeatWrapping;tireTexture.wrapT=THREE.RepeatWrapping;tireTexture.repeat.set(2,1);tireTexture.colorSpace=THREE.SRGBColorSpace;tireTexture.anisotropy=Math.min(mobileGraphics?8:12,renderer.capabilities.getMaxAnisotropy());
+const tireTexture=new THREE.CanvasTexture(tireCanvas);tireTexture.wrapS=THREE.RepeatWrapping;tireTexture.wrapT=THREE.RepeatWrapping;tireTexture.repeat.set(2,1);tireTexture.colorSpace=THREE.SRGBColorSpace;tireTexture.anisotropy=Math.min(mobileGraphics?8:16,renderer.capabilities.getMaxAnisotropy());
 const brakeCaliperMat=material(0x9a4638,.48,.42);
 
 // Lightweight procedural PBR surface maps: subtle aggregate grain, generated once.
