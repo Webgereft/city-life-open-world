@@ -45,6 +45,23 @@ const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x91b9c5,roughness:.16,metalness:.12,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.25,emissive:0xffd99a,emissiveIntensity:.085});
 const material=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={road:material(0xffffff,.94),walk:material(0xffffff,.9),grass:material(0x68825e),mark:material(0xe8dfba),trunk:material(0x66503b),leaf:material(0x527b54),glass:new THREE.MeshPhysicalMaterial({color:0x7199a8,roughness:.2,metalness:.18,clearcoat:.85,clearcoatRoughness:.12,envMapIntensity:1.2}),dark:material(0x28343b)};
+ // Soft radial contact shadow used only by the player and the currently driven vehicle.
+ // A single transparent decal adds grounding without extra lights or shadow-map passes.
+ const contactShadowCanvas=document.createElement('canvas');contactShadowCanvas.width=128;contactShadowCanvas.height=128;
+ const contactShadowContext=contactShadowCanvas.getContext('2d');
+ const contactGradient=contactShadowContext.createRadialGradient(64,64,5,64,64,62);
+ contactGradient.addColorStop(0,'rgba(0,0,0,.52)');contactGradient.addColorStop(.42,'rgba(0,0,0,.32)');contactGradient.addColorStop(.78,'rgba(0,0,0,.10)');contactGradient.addColorStop(1,'rgba(0,0,0,0)');
+ contactShadowContext.fillStyle=contactGradient;contactShadowContext.fillRect(0,0,128,128);
+ const contactShadowTexture=new THREE.CanvasTexture(contactShadowCanvas);
+ const contactShadowMaterial=new THREE.MeshBasicMaterial({map:contactShadowTexture,transparent:true,opacity:.72,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const contactShadowGeometry=new THREE.PlaneGeometry(1,1);
+ function attachContactShadow(group,width,length,opacity=.72){
+  const shadow=new THREE.Mesh(contactShadowGeometry,contactShadowMaterial.clone());
+  shadow.material.opacity=opacity;shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;
+  shadow.scale.set(width,length,1);shadow.renderOrder=2;shadow.castShadow=false;shadow.receiveShadow=false;
+  group.add(shadow);return shadow;
+ }
+
 // Shared procedural tire tread: subtle diagonal blocks repeat around each tire.
 const tireCanvas=document.createElement('canvas');tireCanvas.width=512;tireCanvas.height=256;
 const tireCtx=tireCanvas.getContext('2d');tireCtx.fillStyle='#171b1e';tireCtx.fillRect(0,0,512,256);
@@ -620,7 +637,7 @@ for(const x of roads)for(let z=-195;z<200;z+=25){if(roads.some(r=>Math.abs(z-r)<
 for(const z of roads)for(let x=-195;x<200;x+=25){if(roads.some(r=>Math.abs(x-r)<9.5))continue;for(const s of [-1,1])if(!insideShowroomLot(x,z+s*9.1))tree(x,z+s*9.1);}
 
 // Procedural human avatar with more natural proportions, layered clothing and articulated joints.
-const player=new THREE.Group();scene.add(player);
+const player=new THREE.Group();scene.add(player);\nattachContactShadow(player,1.25,1.55,.62);
 // Character PBR: restrained skin grain and fabric microtexture, generated locally for fast loading.
 const skinGrain=makeSurfaceMap('#c58f72',1701,4,1800,256);
 const fabricGrain=makeSurfaceMap('#808080',1702,7,2600,256);
@@ -1289,7 +1306,7 @@ $('#wallet-modal')?.addEventListener('click',e=>{if(e.target.id==='wallet-modal'
 refreshWallet();
 function say(a,b){$('#status').textContent=a;$('#hint').textContent=b}
 function enterExit(){if(paused||!$('#garage').classList.contains('hidden'))return;if(driving){player.visible=true;player.position.copy(car.group.position).add(new THREE.Vector3(2.6,0,0));player.rotation.y=car.group.rotation.y;yaw=car.group.rotation.y+yaw;car.speed=0;car=null;driving=false;$('#speed').classList.add('hidden');$('#touch').classList.remove('driving');$('#touch-enter').textContent='ENTER CAR';say('Back on the street','Find another car or keep exploring.');return}
-let best=null,d=7;for(const c of cars){if(!c.owned)continue;const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;yaw=0;driving=true;player.visible=false;$('#speed').classList.remove('hidden');$('#touch').classList.add('driving');$('#touch-enter').textContent='EXIT CAR';say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
+let best=null,d=7;for(const c of cars){if(!c.owned)continue;const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}if(best){car=best;if(!car.contactShadow){const dimensions=carStyles[car.styleIndex]?.body||[2,0,4];car.contactShadow=attachContactShadow(car.group,dimensions[0]*1.55,dimensions[2]*1.3,.78);}yaw=0;driving=true;player.visible=false;$('#speed').classList.remove('hidden');$('#touch').classList.add('driving');$('#touch-enter').textContent='EXIT CAR';say('Cruising the city','WASD drive · E exit vehicle')}else say('No car nearby','Walk closer to a parked car and press E.')}
 
 function nearestCar(){let best=null,d=12;for(const c of cars){if(!c.owned)continue;const n=player.position.distanceTo(c.group.position);if(n<d){d=n;best=c}}return best}
 function garageOpen(){
