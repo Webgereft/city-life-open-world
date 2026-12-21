@@ -11,7 +11,7 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
+const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 renderer.setSize(innerWidth,innerHeight);
 const engine=createEngineCore({renderer,mobile:mobileGraphics,deviceMemory,pixelRatio:devicePixelRatio||1});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
@@ -62,7 +62,7 @@ function updateEnvironmentReflection(minutes){
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
 const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1792),mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1792));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?512:384):(deviceMemory>=8?2048:1792),mobileGraphics?(deviceMemory>=6?512:384):(deviceMemory>=8?2048:1792));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x91b9c5,roughness:.16,metalness:.12,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.25,emissive:0xffd99a,emissiveIntensity:.085});
@@ -1212,7 +1212,7 @@ let ownedVehicleRecords=[];try{ownedVehicleRecords=JSON.parse(localStorage.getIt
  for(let style=0;style<12;style++){const row=style<6?0:1,col=style%6;makeCar(showroomX[col],row===0?9.5:26.5,row===0?0:Math.PI,style===11?0xe8d99a:colors[style%colors.length],style);}
 makeCar(-108.5,18,0,0x087ac4,12);
 ownedVehicleRecords.forEach((v,i)=>{if(Number.isInteger(v.styleIndex)&&v.styleIndex>=0&&v.styleIndex<carStyles.length){const restored=makeCar(12+i*7,4,0,Number(v.color)||0x4e7d9c,v.styleIndex);restored.owned=true;}});
-const citySystems=createCitySystems({THREE,scene,player,material});
+const citySystems=createCitySystems({THREE,scene,player,material,mobile:mobileGraphics});
 const freightDestinations=[
  {name:'انبار شرق شهر',x:540,z:18},
  {name:'مرکز پخش شمالی',x:-180,z:-540},
