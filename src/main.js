@@ -379,6 +379,17 @@ function addCommercialBlock(cx,cz,shops){
   block(x,2.05,front-.105,1.52,4.1,.16,shopFrameMat,false);
   block(x,2.12,front-.2,1.28,3.55,.055,glass,false);
   block(x+.38,2.05,front-.245,.07,.07,.035,shopAwningMats[3],false);
+  // Refined storefront glazing: framed display bays, door pull and a raised entrance sill.
+  for(const side of [-1,1]){
+   block(x+side*2.91,2.75,front-.17,.075,2.88,.12,shopFrameMat,false);
+   block(x+side*1.88,4.19,front-.17,2.08,.075,.12,shopFrameMat,false);
+   block(x+side*1.88,1.31,front-.17,2.08,.075,.12,shopFrameMat,false);
+  }
+  block(x,4.18,front-.18,1.48,.075,.13,shopFrameMat,false);
+  block(x,4.37,front-.2,8.05,.09,.16,shopTrimMat,false);
+  block(x, .13,front-.45,2.05,.22,.78,material(0x9a9b93,.88,.04),false);
+  block(x+.47,2.05,front-.285,.045,.34,.045,shopAwningMats[3],false);
+  block(x+.47,2.05,front-.315,.075,.075,.055,shopTrimMat,false);
   for(const side of [-1,1]){
    block(x+side*2.55,2.75,front-.16,.12,3.05,.2,shopFrameMat,false);
    block(x+side*2.55,4.28,front-.17,.12,.1,.22,shopFrameMat,false);
