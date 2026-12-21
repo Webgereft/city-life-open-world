@@ -1468,6 +1468,7 @@ camera.position.set(8,6,12);camera.lookAt(0,1,0);animate();
 // The animation loop performs normal lazy shader compilation while the first
 // frames are rendered.
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ window.__CITY_LIFE_READY__=true;
  $('#loading')?.remove();
  $('#hud')?.classList.remove('hidden');
 }));
