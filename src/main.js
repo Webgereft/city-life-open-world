@@ -987,6 +987,27 @@ function makeCar(x,z,angle,color,styleIndex=1){
   const roofPod=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,1.35),busRubber);roofPod.position.set(0,1.86,.2);bodyVisual.add(roofPod);
   const roofDetail=new THREE.Mesh(new THREE.BoxGeometry(1.05,.04,.9),busSilver);roofDetail.position.set(0,1.96,.2);bodyVisual.add(roofDetail);
  }
+ // Shared low-poly cabin furnishings for the whole passenger-car lineup.
+ if(styleIndex<=11){
+  const cabinTrim=material(0x171e22,.78,.06),seatFabric=material(0x303a40,.82,.04),seatInset=material(0x46545a,.76,.05);
+  const cabinFloor=new THREE.Mesh(new THREE.BoxGeometry(style.cabin[0]*.78,.045,style.cabin[2]*.78),cabinTrim);
+  cabinFloor.position.set(0,.27,style.cabinZ);bodyVisual.add(cabinFloor);
+  const dash=new THREE.Mesh(softBoxGeometry(style.cabin[0]*.86,.19,.3,.045),cabinTrim);
+  dash.position.set(0,.48,style.cabinZ-style.cabin[2]*.39);bodyVisual.add(dash);
+  for(const side of [-1,1]){
+   const seat=new THREE.Mesh(softBoxGeometry(.48,.43,.48,.075),seatFabric);
+   seat.position.set(side*.34,.43,style.cabinZ-style.cabin[2]*.13);bodyVisual.add(seat);
+   const back=new THREE.Mesh(softBoxGeometry(.46,.52,.14,.065),seatFabric);
+   back.position.set(side*.34,.69,style.cabinZ-style.cabin[2]*.02);bodyVisual.add(back);
+   const insert=new THREE.Mesh(new THREE.BoxGeometry(.24,.28,.018),seatInset);
+   insert.position.set(side*.34,.7,style.cabinZ-style.cabin[2]*.02-.078);bodyVisual.add(insert);
+  }
+  const steering=new THREE.Mesh(new THREE.TorusGeometry(.145,.014,7,24),chrome);
+  steering.position.set(-style.cabin[0]*.27,.62,style.cabinZ-style.cabin[2]*.34);
+  steering.rotation.y=.12;bodyVisual.add(steering);
+  const steeringHub=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.025,12),cabinTrim);
+  steeringHub.rotation.x=Math.PI/2;steeringHub.position.set(-style.cabin[0]*.27,.62,style.cabinZ-style.cabin[2]*.34);bodyVisual.add(steeringHub);
+ }
  const damageVisuals=new THREE.Group();bodyVisual.add(damageVisuals);const scratchMat=material(0x252b30,.92);for(const p of [[-.48,.39,-1.52],[.48,.39,-1.52],[0,.39,1.55]]){const scratch=new THREE.Mesh(new THREE.BoxGeometry(.24,.018,.055),scratchMat);scratch.position.set(...p);scratch.visible=false;damageVisuals.add(scratch);}
  const wheels=[];for(const wx of [-bodyWidth*.48,bodyWidth*.48])for(const wz of [-bodyLength*.34,bodyLength*.34]){
   const wheelRadius=style.wheel,wheel=new THREE.Group();
