@@ -222,6 +222,53 @@ function updateStreetLamps(position,chunkX,chunkZ,ix,iz){
   streetGlow[i].position.set(laneX+(i%2?9.5:-9.5),4.8,laneZ+(i>=2?9.5:-9.5));
  }
 }
+// Lightweight street furniture: instanced benches, litter bins and planters.
+const furnitureMetal=material(0x34434a,.62,.38),furnitureWood=material(0x8b6848,.78,.08),furnitureConcrete=material(0x747d78,.9,.02),furnitureGreen=material(0x477b50,.96);
+const benchSeats=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,.14,.55),furnitureWood,300);
+const benchBacks=new THREE.InstancedMesh(new THREE.BoxGeometry(1.8,.78,.13),furnitureWood,300);
+const benchLegs=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.58,.48),furnitureMetal,1200);
+const streetBins=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.38,.88,10),furnitureMetal,900);
+const binLids=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.35,.09,10),furnitureConcrete,900);
+const streetPlanters=new THREE.InstancedMesh(new THREE.BoxGeometry(1.3,.58,.9),furnitureConcrete,300);
+const planterShrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.48,1),furnitureGreen,300);
+const furnitureDummy=new THREE.Object3D();
+for(const mesh of [benchSeats,benchBacks,benchLegs,streetBins,binLids,streetPlanters,planterShrubs]){mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);}
+function updateStreetFurniture(ix,iz,chunkX,chunkZ){
+ let benches=0,legs=0,bins=0,planters=0;
+ const put=(mesh,index,x,y,z,rot=0,sx=1,sy=1,sz=1)=>{furnitureDummy.position.set(x,y,z);furnitureDummy.rotation.set(0,rot,0);furnitureDummy.scale.set(sx,sy,sz);furnitureDummy.updateMatrix();mesh.setMatrixAt(index,furnitureDummy.matrix);};
+ for(let i=0;i<21;i++){
+  const vx=(ix+i-10)*36,vz=(iz+i-10)*36;
+  for(let seg=0;seg<20;seg++){
+   const z=chunkZ-342+seg*36,x=chunkX-342+seg*36;
+   if((i+seg)%3===0){
+    const side=((i+seg)%2===0)?1:-1,rot=0,bx=vx+side*9.7,bz=z;
+    put(benchSeats,benches,bx,.66,bz,rot);
+    put(benchBacks,benches,bx,1.08,bz+side*.2,rot);
+    for(const dx of [-.72,.72])for(const dz of [-.16,.16])put(benchLegs,legs++,bx+dx,.32,bz+dz,rot);
+    put(streetPlanters,planters,bx-side*2.2,.34,bz+2.1,rot);
+    put(planterShrubs,planters,bx-side*2.2,.88,bz+2.1,rot);
+    benches++;planters++;
+    const hx=x,hz=vz-side*9.7,hrot=Math.PI/2;
+    put(benchSeats,benches,hx,.66,hz,hrot);
+    put(benchBacks,benches,hx-side*.2,1.08,hz,hrot);
+    for(const dx of [-.72,.72])for(const dz of [-.16,.16])put(benchLegs,legs++,hx+dx,hz===0?.32:.32,hz+dz,hrot);
+    put(streetPlanters,planters,hx+2.1,hz+side*2.2,hrot);
+    put(planterShrubs,planters,hx+2.1,.88,hz+side*2.2,hrot);
+    benches++;planters++;
+   }
+   if((i+seg)%2===0){
+    const side=((i+seg)%4===0)?1:-1;
+    put(streetBins,bins,vx+side*9.8,.48,z+4.1);
+    put(binLids,bins,vx+side*9.8,.94,z+4.1);
+    bins++;
+    put(streetBins,bins,x+4.1,.48,vz+side*9.8,Math.PI/2);
+    put(binLids,bins,x+4.1,.94,vz+side*9.8,Math.PI/2);
+    bins++;
+   }
+  }
+ }
+ for(const [mesh,count] of [[benchSeats,benches],[benchBacks,benches],[benchLegs,legs],[streetBins,bins],[binLids,bins],[streetPlanters,planters],[planterShrubs,planters]]){mesh.count=count;mesh.instanceMatrix.needsUpdate=true;}
+}
 function updateEndlessRoads(position){
  const ix=Math.floor(position.x/36),iz=Math.floor(position.z/36);
  const chunkX=Math.floor(position.x/720)*720+360,chunkZ=Math.floor(position.z/720)*720+360;
@@ -249,6 +296,7 @@ function updateEndlessRoads(position){
  for(const mesh of [sidewalkV,sidewalkH,curbV,curbH])mesh.instanceMatrix.needsUpdate=true;
  updateRoadMarkings(ix,iz,chunkX,chunkZ);
  updateStreetLamps(position,chunkX,chunkZ,ix,iz);
+ updateStreetFurniture(ix,iz,chunkX,chunkZ);
 }
 // Downtown vehicle workshop and service bay.
 const garageFloor=block(-18,.035,18,18,.08,16,material(0x26383d),false);
