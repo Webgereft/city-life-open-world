@@ -9,10 +9,10 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
-const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.65:1.45):(deviceMemory>=8?2:1.75));
-const minPixelRatio=mobileGraphics ? 1.12 : 1.15;
+const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.4:1.25):(deviceMemory>=8?2:1.75));
+const minPixelRatio=mobileGraphics ? 0.9 : 1;
 const renderPixelRatio=()=>maxPixelRatio();
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
+const renderer=new THREE.WebGLRenderer({antialias:!mobileGraphics||deviceMemory>=6,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 let adaptivePixelRatio=renderPixelRatio();
 renderer.setPixelRatio(adaptivePixelRatio);renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
@@ -40,7 +40,7 @@ scene.environment=cityEnvironment;
 root.prepend(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xdcefff,0x62584c,1.55);scene.add(hemi);
 const fillLight=new THREE.AmbientLight(0xffffff,.16);scene.add(fillLight);
-const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?1024:768):(deviceMemory>=8?2048:1792),mobileGraphics?(deviceMemory>=6?1024:768):(deviceMemory>=8?2048:1792));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffe8d0,2.7);sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1792),mobileGraphics?(deviceMemory>=6?768:512):(deviceMemory>=8?2048:1792));sun.shadow.camera.left=mobileGraphics?-42:-54;sun.shadow.camera.right=mobileGraphics?42:54;sun.shadow.camera.top=mobileGraphics?42:54;sun.shadow.camera.bottom=mobileGraphics?-42:-54;sun.shadow.camera.near=.5;sun.shadow.camera.far=260;sun.shadow.bias=-0.00018;sun.shadow.normalBias=.025;sun.shadow.radius=mobileGraphics?2:3;sun.target.position.set(0,0,0);scene.add(sun,sun.target);
 const daySky=new THREE.Color(0x9bbdce),nightSky=new THREE.Color(0x101b30),dawnSky=new THREE.Color(0xd58b68);
 const dayFog=new THREE.Color(0x9bbdce),nightFog=new THREE.Color(0x101b30);
 const windowMaterial=new THREE.MeshPhysicalMaterial({color:0x789eaa,roughness:.2,metalness:.2,clearcoat:.9,clearcoatRoughness:.12,envMapIntensity:1.05,emissive:0xffc979,emissiveIntensity:.06});
@@ -1381,12 +1381,12 @@ function animate(now=performance.now()){
  lastFrameTime=now;
  qualitySampleFrames++;
  if(!qualitySampleStart)qualitySampleStart=now;
- if(now-qualitySampleStart>=2000){
+ if(now-qualitySampleStart>=1200){
   const measuredFps=qualitySampleFrames*1000/(now-qualitySampleStart);
   const targetLow=mobileGraphics?48:52,targetHigh=mobileGraphics?57:64;
   let nextRatio=adaptivePixelRatio;
-  if(measuredFps<targetLow)nextRatio=Math.max(minPixelRatio,adaptivePixelRatio-.1);
-  else if(measuredFps>targetHigh)nextRatio=Math.min(maxPixelRatio(),adaptivePixelRatio+.05);
+  if(measuredFps<targetLow)nextRatio=Math.max(minPixelRatio,adaptivePixelRatio-.14);
+  else if(measuredFps>targetHigh)nextRatio=Math.min(maxPixelRatio(),adaptivePixelRatio+.035);
   if(Math.abs(nextRatio-adaptivePixelRatio)>.015){adaptivePixelRatio=nextRatio;renderer.setPixelRatio(adaptivePixelRatio);}
   qualitySampleStart=now;qualitySampleFrames=0;
  }
