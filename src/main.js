@@ -251,8 +251,8 @@ function updateStreetFurniture(ix,iz,chunkX,chunkZ){
     const hx=x,hz=vz-side*9.7,hrot=Math.PI/2;
     put(benchSeats,benches,hx,.66,hz,hrot);
     put(benchBacks,benches,hx-side*.2,1.08,hz,hrot);
-    for(const dx of [-.72,.72])for(const dz of [-.16,.16])put(benchLegs,legs++,hx+dx,hz===0?.32:.32,hz+dz,hrot);
-    put(streetPlanters,planters,hx+2.1,hz+side*2.2,hrot);
+    for(const dx of [-.72,.72])for(const dz of [-.16,.16])put(benchLegs,legs++,hx+dx,.32,hz+dz,hrot);
+    put(streetPlanters,planters,hx+2.1,.34,hz+side*2.2,hrot);
     put(planterShrubs,planters,hx+2.1,.88,hz+side*2.2,hrot);
     benches++;planters++;
    }
