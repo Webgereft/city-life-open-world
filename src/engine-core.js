@@ -2,8 +2,8 @@
 export function createEngineCore({renderer,mobile=false,deviceMemory=4,pixelRatio=1}={}){
   if(!renderer)throw new Error('EngineCore requires a WebGL renderer');
   const nativeRatio=Math.max(1,pixelRatio||1);
-  const maxRatio=Math.min(nativeRatio,mobile?(deviceMemory>=6?1.12:1.0):(deviceMemory>=8?1.8:1.55));
-  const minRatio=mobile ? .64 : .9;
+  const maxRatio=Math.min(nativeRatio,mobile?(deviceMemory>=6?1.5:1.3):(deviceMemory>=8?1.8:1.55));
+  const minRatio=mobile ? .9 : .9;
   const frameInterval=1000/60;
   let lastFrame=0;
   let lastSample=0;
@@ -24,9 +24,9 @@ export function createEngineCore({renderer,mobile=false,deviceMemory=4,pixelRati
     if(!lastSample)lastSample=now;
     if(now-lastSample>=(mobile?850:1200)){
       const measuredFps=1000/Math.max(1,averageFrameMs);
-      const low=mobile?48:52,high=mobile?58:64;
+      const low=mobile?43:52,high=mobile?57:64;
       let next=currentRatio;
-      if(measuredFps<low)next=Math.max(minRatio,currentRatio-(mobile ? .14 : .10));
+      if(measuredFps<low)next=Math.max(minRatio,currentRatio-(mobile ? .08 : .10));
       else if(measuredFps>high)next=Math.min(maxRatio,currentRatio+.025);
       if(Math.abs(next-currentRatio)>.014){
         currentRatio=next;
