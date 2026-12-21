@@ -9,8 +9,8 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,3200);
 const mobileGraphics=matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 // Adaptive high-quality rendering: keep detail high while scaling resolution to device load.
 const deviceMemory=navigator.deviceMemory||4;
-const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.35:1.22):(deviceMemory>=8?2:1.75));
-const minPixelRatio=mobileGraphics ? 0.96 : 1;
+const maxPixelRatio=()=>Math.min(devicePixelRatio||1,mobileGraphics?(deviceMemory>=6?1.65:1.45):(deviceMemory>=8?2:1.75));
+const minPixelRatio=mobileGraphics ? 1.12 : 1.15;
 const renderPixelRatio=()=>maxPixelRatio();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false,stencil:false,depth:true});
 let adaptivePixelRatio=renderPixelRatio();
@@ -73,7 +73,7 @@ function makeSurfaceMap(base, seed, amount=13, samples=9000, size=512){
  const tex=new THREE.CanvasTexture(canvas);
  tex.colorSpace=THREE.SRGBColorSpace;
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
- tex.anisotropy=Math.min(mobileGraphics?4:8,renderer.capabilities.getMaxAnisotropy());
+ tex.anisotropy=Math.min(mobileGraphics?8:16,renderer.capabilities.getMaxAnisotropy());
  return tex;
 }
 // Higher-resolution, device-adaptive PBR surfaces for asphalt and concrete.
