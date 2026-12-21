@@ -673,7 +673,8 @@ for(const x of roads)for(let z=-195;z<200;z+=25){if(roads.some(r=>Math.abs(z-r)<
 for(const z of roads)for(let x=-195;x<200;x+=25){if(roads.some(r=>Math.abs(x-r)<9.5))continue;for(const s of [-1,1])if(!insideShowroomLot(x,z+s*9.1))tree(x,z+s*9.1);}
 
 // Procedural human avatar with more natural proportions, layered clothing and articulated joints.
-const player=new THREE.Group();scene.add(player);\nattachContactShadow(player,1.25,1.55,.62);
+const player=new THREE.Group();scene.add(player);
+attachContactShadow(player,1.25,1.55,.62);
 // Character PBR: restrained skin grain and fabric microtexture, generated locally for fast loading.
 const skinGrain=makeSurfaceMap('#c58f72',1701,4,1800,256);
 const fabricGrain=makeSurfaceMap('#808080',1702,7,2600,256);
