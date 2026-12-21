@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function createCitySystems({scene,player,material}) {
+export function createCitySystems({scene,player,material,mobile=false}) {
   const traffic=[], pedestrians=[], markers=[];
   const trafficColors=[0x4b86a8,0xd6a94d,0x9b665e,0x6e927c,0x59616d,0xe5e3d8];
   function makeTrafficCar(x,z,angle,color,index){
@@ -34,7 +34,7 @@ export function createCitySystems({scene,player,material}) {
     traffic.push({group,wheels,axis:index%2,dir:index%3===0?-1:1,speed:5.2+(index%3)*.65,offset:index});
   }
   // Two-way traffic: each direction has its own right-hand lane and matching vehicle heading.
-  for(let i=0;i<40;i++){
+  for(let i=0;i<(mobile?24:40);i++){
     const axis=i%2,dir=(Math.floor(i/2)%2===0?-1:1),slot=Math.floor(i/4),p=-450+slot*100;
     const lane=1.65;
     const x=axis===0?(dir<0?lane:-lane):p;
@@ -57,7 +57,7 @@ export function createCitySystems({scene,player,material}) {
   const taxiSignMat=new THREE.MeshStandardMaterial({color:0xd6ff55,roughness:.48,metalness:.08,emissive:0x344512,emissiveIntensity:.28});
   const taxiSignDark=material(0x26343a,.75);
   const eyeMat=material(0x242321,.5),browMat=material(0x39302a,.9),lipMat=material(0x80564c,.9),soleMat=material(0x151719,.96);
-  for(let i=0;i<72;i++){
+  for(let i=0;i<(mobile?42:72);i++){
     const person=new THREE.Group(),skin=skinMaterials[i%skinMaterials.length],shirt=shirts[i%shirts.length],pants=pantsMats[(i*3)%pantsMats.length],shoeMat=shoeMats[(i*5)%shoeMats.length],hairMat=hairMats[(i*7)%hairMats.length];
     const height=.92+(i%5)*.035,bodyWidth=.92+(i%3)*.07;person.scale.set(bodyWidth,height,bodyWidth);
     const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.175,.43,6,12),shirt);torso.scale.set(1.12,1.04,.88);torso.position.y=.84;torso.castShadow=true;person.add(torso);
@@ -364,6 +364,7 @@ export function createCitySystems({scene,player,material}) {
     for(const p of pedestrians){
       const dx=p.group.position.x-actorX,dz=p.group.position.z-actorZ,distance=Math.hypot(dx,dz);
       p.group.visible=!p.boarded&&distance<155;
+      if(!p.group.visible)continue;
       if(p.taxiArrow){p.taxiArrow.visible=p.taxiEligible&&p.group.visible;p.taxiArrow.position.y=1.95+Math.sin(simTime*3+p.phase)*.12;p.taxiArrow.rotation.y=Math.sin(simTime*1.3+p.phase)*.18;}
       if(threatSpeed>1.45&&distance<15){
         const tClosest=(dx*threatVX+dz*threatVZ)/(threatSpeed*threatSpeed);
